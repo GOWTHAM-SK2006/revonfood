@@ -1,6 +1,10 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.v1.router import api_router
@@ -44,17 +48,6 @@ app.add_middleware(
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
 
-@app.get("/")
-def root():
-    return {
-        "brand": settings.APP_NAME,
-        "tagline": settings.APP_TAGLINE,
-        "environment": settings.ENVIRONMENT,
-        "status": "ok",
-        "docs": "/docs",
-    }
-
-
 @app.get("/health")
 def health():
     try:
@@ -73,3 +66,34 @@ async def order_ws(websocket: WebSocket, order_id: str):
             await websocket.receive_text()
     except WebSocketDisconnect:
         ws_manager.disconnect(order_id, websocket)
+
+
+# Resolve built React SPA directory (Docker sets STATIC_DIR=/app/static)
+_default_static = Path(__file__).resolve().parent.parent / "static"
+static_dir = Path(settings.STATIC_DIR).resolve() if settings.STATIC_DIR else _default_static.resolve()
+index_file = static_dir / "index.html"
+
+if index_file.is_file():
+    assets_dir = static_dir / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/") or full_path == "ws" or full_path.startswith("ws/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        if full_path:
+            candidate = (static_dir / full_path).resolve()
+            if candidate.is_relative_to(static_dir) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(index_file)
+else:
+    @app.get("/")
+    def root():
+        return {
+            "brand": settings.APP_NAME,
+            "tagline": settings.APP_TAGLINE,
+            "environment": settings.ENVIRONMENT,
+            "status": "ok",
+            "docs": "/docs",
+        }

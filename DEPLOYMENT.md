@@ -1,15 +1,20 @@
 # Deploying REVON on Railway + Supabase
 
-This repository is pre-configured to deploy **both** the FastAPI backend and React frontend on **Railway**, backed by **Supabase PostgreSQL**.
+This repository uses a **single root [Dockerfile](Dockerfile)** and **[railway.json](railway.json)** that build the React frontend and run the FastAPI backend together on **one Railway service**, connected to **Supabase PostgreSQL**.
+
+Because both the frontend and backend share the same domain:
+- No Root Directory configuration needed in Railway (defaults to `/`)
+- No `VITE_API_URL` required
+- No CORS issues (`/api/v1` and `/ws` run on the same origin)
 
 ```text
-React SPA (Railway: frontend/)
-    │  VITE_API_URL → HTTPS / WSS
-    ▼
-FastAPI API (Railway: backend/)
-    │  DATABASE_URL (Session Pooler, SSL)
-    ▼
-Supabase PostgreSQL
+Single Railway Service (root Dockerfile)
+ ├── React SPA (built from frontend/ -> /app/static)
+ └── FastAPI API (/api/v1, /ws, /docs, /health)
+            │
+            │  DATABASE_URL (Session Pooler, SSL)
+            ▼
+     Supabase PostgreSQL
 ```
 
 ---
@@ -18,69 +23,42 @@ Supabase PostgreSQL
 
 1. Create a new project in [Supabase](https://supabase.com/dashboard).
 2. Save the database password you create during setup.
-3. Open **Connect** in your Supabase project header and select **Session pooler** (port `5432`).
+3. Click **Connect** in your Supabase project header and choose **Session pooler** (port `5432`).
    > **Important:** Use the **Session pooler** URI (`aws-0-<region>.pooler.supabase.com:5432`), not the direct `db.<ref>.supabase.co` URI. Railway runs on IPv4, and the Session Pooler provides an IPv4-compatible endpoint with full SQLAlchemy support.
-4. Copy the connection string:
+4. Copy the URI:
    ```text
    postgresql://postgres.<PROJECT_REF>:<YOUR_DB_PASSWORD>@aws-0-<REGION>.pooler.supabase.com:5432/postgres?sslmode=require
    ```
-   *(If your password has special characters like `@`, `#`, or `:`, URL-encode them first.)*
-5. **Tables:** The FastAPI backend automatically creates all tables and seeds demo data on first startup when `AUTO_SEED=true`.
-   - If you prefer creating the schema manually in advance, run [supabase/schema.sql](supabase/schema.sql) in the **Supabase SQL Editor**.
-   - After your first deploy, you can set `AUTO_SEED=false` if you want to skip the startup seed check.
+   *(URL-encode any special characters in the password like `@`, `#`, or `:`.)*
+5. Tables are automatically created on first startup by FastAPI (and seeded if `AUTO_SEED=true`). You can also run [supabase/schema.sql](supabase/schema.sql) manually in the **Supabase SQL Editor** if you prefer.
 
 ---
 
-## 2. Deploy the Backend Service on Railway
+## 2. Deploy on Railway (Single Service — Auto Deploy)
 
-1. Push this repository to GitHub (the root `.gitignore` excludes `.env`, `revon.db`, and `node_modules`).
-2. Create a new project in [Railway](https://railway.com/dashboard) → **Deploy from GitHub repo**.
-3. Select this repo, then open **Settings → Source → Root Directory** and set:
-   ```text
-   backend
-   ```
-   Railway automatically detects [backend/railway.json](backend/railway.json) and builds with [backend/Dockerfile](backend/Dockerfile).
-4. Open **Variables** and add:
-   | Variable | Value |
-   | --- | --- |
-   | `ENVIRONMENT` | `production` |
-   | `SECRET_KEY` | Strong random string (e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
-   | `DATABASE_URL` | Your Supabase **Session pooler** URI (`?sslmode=require`) |
-   | `CORS_ORIGINS` | `https://<your-frontend>.up.railway.app,http://localhost:5173` *(update after Step 3)* |
-   | `AUTO_SEED` | `true` |
-5. Open **Settings → Networking → Generate Domain** and copy the backend URL (e.g. `https://revon-api-production.up.railway.app`).
-6. Verify health check: open `https://<your-backend>.up.railway.app/health` — it should return:
-   ```json
-   {"status":"healthy","database":"connected"}
-   ```
-
----
-
-## 3. Deploy the Frontend Service on Railway
-
-1. Inside the **same Railway project**, click **+ New → GitHub Repo** and select this same repo again.
-2. Open **Settings → Source → Root Directory** and set:
-   ```text
-   frontend
-   ```
-   Railway automatically detects [frontend/railway.json](frontend/railway.json) and builds the multi-stage React + Nginx container via [frontend/Dockerfile](frontend/Dockerfile).
+1. Go to [Railway](https://railway.com/dashboard) → **New Project → Deploy from GitHub repo**.
+2. Select `GOWTHAM-SK2006/revonfood`.
+   - Leave **Root Directory** blank (`/`).
+   - Railway automatically detects [railway.json](railway.json) and builds the root [Dockerfile](Dockerfile) (React build + FastAPI runtime).
 3. Open **Variables** and add:
    | Variable | Value |
    | --- | --- |
-   | `VITE_API_URL` | `https://<your-backend>.up.railway.app` *(no trailing slash)* |
-   > Because Vite embeds `VITE_API_URL` during `npm run build`, redeploy the frontend whenever you change this variable.
-4. Open **Settings → Networking → Generate Domain** and copy the frontend URL (e.g. `https://revon-web-production.up.railway.app`).
-5. Go back to the **backend** service → **Variables** → update `CORS_ORIGINS` to include your frontend URL (no trailing slash), then let it redeploy.
+   | `ENVIRONMENT` | `production` |
+   | `SECRET_KEY` | Strong random string (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
+   | `DATABASE_URL` | Your Supabase **Session pooler** URI (`?sslmode=require`) |
+   | `AUTO_SEED` | `true` *(optional: set `false` after first deploy)* |
+4. Open **Settings → Networking → Generate Domain**.
+5. Every push to `main` automatically rebuilds and redeploys **both frontend and backend** together.
 
 ---
 
-## 4. Verify Deployment
+## 3. Verify Deployment
 
-- Backend root: `https://<your-backend>.up.railway.app/` → returns `"status": "ok"`
-- Backend docs: `https://<your-backend>.up.railway.app/docs`
-- Backend health: `https://<your-backend>.up.railway.app/health` → `{"status":"healthy","database":"connected"}`
-- Frontend health: `https://<your-frontend>.up.railway.app/health` → `ok`
-- Frontend app: open `https://<your-frontend>.up.railway.app/` and confirm restaurants load from Supabase.
+- Web App: `https://<your-app>.up.railway.app/` → loads REVON UI
+- SPA Route Refresh: `https://<your-app>.up.railway.app/discover` → loads REVON UI
+- Health Check: `https://<your-app>.up.railway.app/health` → `{"status":"healthy","database":"connected"}`
+- API Home: `https://<your-app>.up.railway.app/api/v1/home` → returns banners, categories, restaurants
+- Swagger Docs: `https://<your-app>.up.railway.app/docs`
 
 ### Demo Accounts (seeded when `AUTO_SEED=true`, password: `revon123`)
 - Customer: `customer@revon.app`
@@ -91,10 +69,16 @@ Supabase PostgreSQL
 
 ---
 
-## 5. Notes for Future Updates
+## 4. Local Development
 
-- **Alembic Migrations:** `backend/alembic.ini` and `backend/alembic/env.py` are already wired to `settings.sqlalchemy_database_url` (run `alembic revision --autogenerate -m "..."` and `alembic upgrade head` inside `backend/`).
-- **Local Development:** Without `DATABASE_URL` or `VITE_API_URL`, the backend keeps using local SQLite (`backend/revon.db`) and Vite proxies `/api` and `/ws` to `http://localhost:8000`.
-- **URL Normalization:** The backend automatically converts `postgres://` to `postgresql://` and appends `sslmode=require` for Supabase hosts.
-- **Nginx Dynamic Port:** `frontend/nginx.conf.template` uses `${PORT}` automatically so Railway's assigned port works with zero changes, including SPA route fallback and `/health`.
-
+- **Backend** (uses SQLite `backend/revon.db` when `DATABASE_URL` is unset):
+  ```powershell
+  cd backend
+  uvicorn app.main:app --reload
+  ```
+- **Frontend** (Vite proxies `/api` and `/ws` to `http://localhost:8000`):
+  ```powershell
+  cd frontend
+  npm run dev
+  ```
+- **Alembic Migrations:** `backend/alembic.ini` and `backend/alembic/env.py` are wired to `DATABASE_URL` (`alembic upgrade head`).

@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./revon.db"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     AUTO_SEED: bool = True
+    # Optional path to built React frontend dist folder (set to /app/static in Docker)
+    STATIC_DIR: str = ""
 
     # Fees & Taxes (calculated strictly on backend)
     PLATFORM_FEE: float = 12.00

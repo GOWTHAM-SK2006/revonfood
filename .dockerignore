@@ -1,0 +1,14 @@
+.git/
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/*.py[cod]
+**/*.db
+**/*.sqlite3
+**/.env
+**/.env.*
+!**/.env.example
+**/.venv/
+**/venv/
+**/.pytest_cache/
+**/*.tsbuildinfo
