@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   ChevronDown,
+  Crosshair,
   Home,
   LayoutGrid,
   MapPin,
@@ -14,13 +15,16 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+import { api, openReconnectingSocket } from '../lib/api';
+import { Address, NotificationItem } from '../types';
 
 const SAVED_LOCATIONS = [
-  'Chennai, Tambaram',
-  'Chennai, Velachery',
-  'Chennai, Chromepet',
-  'Chennai, Adyar',
-  'Chennai, Guindy',
+  { label: 'Chennai, Tambaram', lat: 12.9249, lng: 80.1275 },
+  { label: 'Chennai, Velachery', lat: 12.9815, lng: 80.218 },
+  { label: 'Chennai, Chromepet', lat: 12.9516, lng: 80.1462 },
+  { label: 'Chennai, Adyar', lat: 13.0012, lng: 80.2565 },
+  { label: 'Chennai, Guindy', lat: 13.0067, lng: 80.2206 },
 ];
 
 export function RevonLogo() {
@@ -34,7 +38,13 @@ export function RevonLogo() {
             stroke="#FFF9F0"
             strokeWidth="1.5"
           />
-          <path d="M8.5 10.5h7M9 8.2l1.2 1.8L12 7.5l1.8 2.5L15 8.2" stroke="#FFF9F0" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" />
+          <path
+            d="M8.5 10.5h7M9 8.2l1.2 1.8L12 7.5l1.8 2.5L15 8.2"
+            stroke="#FFF9F0"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
         </svg>
       </div>
       <div className="leading-none">
@@ -51,9 +61,77 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const { deliveryAddress, setDeliveryAddress, totalCount, subtotal } = useCart();
+
   const [locOpen, setLocOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [customLoc, setCustomLoc] = useState('');
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadNotifications = () => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    api
+      .get<{ unread_count: number; items: NotificationItem[] }>('/notifications')
+      .then((res) => {
+        setNotifications(res.items);
+        setUnreadCount(res.unread_count);
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadNotifications();
+    if (!user) return;
+    api.get<Address[]>('/addresses').then(setSavedAddresses).catch(() => {});
+
+    const closeWs = openReconnectingSocket(
+      '/ws/notifications',
+      (data) => {
+        const msg = data as { event?: string; notification?: NotificationItem };
+        if (msg.event === 'NOTIFICATION' && msg.notification) {
+          setNotifications((prev) => [msg.notification!, ...prev]);
+          setUnreadCount((c) => c + 1);
+          showToast(msg.notification.title, 'info');
+        }
+      },
+      loadNotifications
+    );
+    return closeWs;
+  }, [user]);
+
+  const markAllRead = () => {
+    api
+      .post('/notifications/mark-read', {})
+      .then(() => {
+        setUnreadCount(0);
+        setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      })
+      .catch(() => {});
+  };
+
+  const detectLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('Geolocation not supported in this browser', 'error');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setDeliveryAddress(`GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`, { lat, lng });
+        setLocOpen(false);
+        showToast('Delivery coordinates updated', 'success');
+      },
+      () => showToast('Location permission denied. Select an area manually.', 'error')
+    );
+  };
 
   const navItems = [
     { label: 'Home', to: '/', icon: Home },
@@ -66,13 +144,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isDashboard = pathname.startsWith('/dashboard');
 
   return (
-    <div className="min-h-screen bg-cream text-chocolate">
-      {/* Header */}
+    <div className="flex min-h-screen flex-col bg-cream text-chocolate">
       <header className="sticky top-0 z-40 border-b border-softborder/80 bg-cream/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
             <RevonLogo />
-            {/* Desktop Navigation */}
             <nav className="hidden items-center gap-1 md:flex">
               {navItems.map((item) => {
                 const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
@@ -103,10 +179,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="relative flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => setLocOpen(true)}
-              className="flex max-w-[160px] items-center gap-1.5 rounded-full border border-softborder bg-cardlight px-2.5 py-1.5 text-xs font-medium text-chocolate transition hover:border-amberbrand/50 sm:max-w-[220px] sm:px-3.5 sm:text-sm"
+              className="flex max-w-[155px] items-center gap-1.5 rounded-full border border-softborder bg-cardlight px-2.5 py-1.5 text-xs font-medium text-chocolate transition hover:border-amberbrand/50 sm:max-w-[220px] sm:px-3.5 sm:text-sm"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-amberbrand" />
               <span className="truncate">{deliveryAddress}</span>
@@ -114,12 +190,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
 
             <button
-              onClick={() => navigate('/orders')}
+              onClick={() => {
+                setNotifOpen((v) => !v);
+                if (!notifOpen) loadNotifications();
+              }}
               aria-label="Notifications"
               className="relative flex h-9 w-9 items-center justify-center rounded-full border border-softborder bg-cardlight text-mocha transition hover:border-amberbrand/50 hover:text-chocolate"
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amberbrand" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amberbrand px-1 text-[10px] font-bold text-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -135,12 +218,79 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <User className="h-4 w-4" />
               )}
             </button>
+
+            {/* Real Notifications Dropdown */}
+            {notifOpen && (
+              <div className="absolute right-0 top-12 z-50 w-80 rounded-3xl border border-softborder bg-white p-4 shadow-soft">
+                <div className="flex items-center justify-between pb-2 border-b border-softborder">
+                  <span className="font-serif text-base font-bold text-chocolate">Notifications</span>
+                  <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
+                      <button
+                        onClick={markAllRead}
+                        className="text-[11px] font-semibold text-amberbrand hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                    <button onClick={() => setNotifOpen(false)}>
+                      <X className="h-4 w-4 text-mocha" />
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
+                  {!user ? (
+                    <p className="py-6 text-center text-xs text-mocha">
+                      Sign in to receive live order alerts.
+                    </p>
+                  ) : notifications.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-mocha">No notifications yet.</p>
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className={`rounded-2xl p-3 text-xs ${
+                          n.is_read ? 'bg-cream/50 text-mocha' : 'bg-champagne/40 text-chocolate'
+                        }`}
+                      >
+                        <div className="font-bold">{n.title}</div>
+                        <div className="mt-0.5">{n.message}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-4 sm:px-6 md:pb-16">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-4 sm:px-6 md:pb-12">
+        {children}
+      </main>
+
+      {/* Footer with India E-Commerce / DPDP / Grievance Compliance */}
+      <footer className="hidden border-t border-softborder bg-cardlight/70 py-6 md:block">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-mocha">
+          <div>
+            <span className="font-bold text-chocolate">REVON</span> — Food. Delivery. Connected.
+          </div>
+          <div className="flex flex-wrap gap-4">
+            <Link to="/legal" className="hover:text-amberbrand">
+              Terms &amp; Refunds
+            </Link>
+            <Link to="/legal" className="hover:text-amberbrand">
+              Privacy (DPDP)
+            </Link>
+            <Link to="/legal" className="hover:text-amberbrand">
+              Grievance Officer
+            </Link>
+            <Link to="/dashboard" className="hover:text-amberbrand">
+              Partner Portals
+            </Link>
+          </div>
+        </div>
+      </footer>
 
       {/* Floating Cart Bar */}
       {totalCount > 0 && pathname !== '/cart' && (
@@ -157,7 +307,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <div className="text-sm font-semibold">
                   {totalCount} {totalCount === 1 ? 'item' : 'items'} in cart
                 </div>
-                <div className="text-xs text-champagne">₹{subtotal.toFixed(0)} + taxes</div>
+                <div className="text-xs text-champagne">₹{subtotal.toFixed(0)} + fees &amp; GST</div>
               </div>
             </div>
             <span className="text-sm font-semibold text-champagne">View Cart →</span>
@@ -165,7 +315,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Sticky Mobile Bottom Navigation */}
+      {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-softborder bg-cardlight/95 backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-around px-2 py-2">
           {navItems.map((item) => {
@@ -187,7 +337,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      {/* Location Selector Modal */}
+      {/* Location Modal */}
       {locOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-chocolate/40 p-4 backdrop-blur-sm sm:items-center">
           <div className="w-full max-w-md rounded-3xl border border-softborder bg-cardlight p-6 shadow-soft">
@@ -202,17 +352,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-4 flex gap-2">
+            <button
+              onClick={detectLocation}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-amberbrand bg-champagne/30 py-2.5 text-xs font-bold text-amberbrand hover:bg-champagne/60"
+            >
+              <Crosshair className="h-4 w-4" /> Detect Current GPS Location
+            </button>
+            <div className="mt-3 flex gap-2">
               <input
                 value={customLoc}
                 onChange={(e) => setCustomLoc(e.target.value)}
-                placeholder="Search area or enter address..."
+                placeholder="Search area or enter full address..."
                 className="flex-1 rounded-xl border border-softborder bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-amberbrand"
               />
               <button
                 onClick={() => {
                   if (customLoc.trim()) {
-                    setDeliveryAddress(customLoc.trim());
+                    setDeliveryAddress(customLoc.trim(), null);
                     setCustomLoc('');
                     setLocOpen(false);
                   }
@@ -222,22 +378,51 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Save
               </button>
             </div>
-            <div className="mt-4 space-y-2">
+            {savedAddresses.length > 0 && (
+              <div className="mt-4 space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-mocha">
+                  Saved Addresses
+                </p>
+                {savedAddresses.map((addr) => (
+                  <button
+                    key={addr.id}
+                    onClick={() => {
+                      setDeliveryAddress(
+                        `${addr.line1}, ${addr.area}, ${addr.city} - ${addr.pincode}`,
+                        addr.lat && addr.lng ? { lat: addr.lat, lng: addr.lng } : null
+                      );
+                      setLocOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl border border-softborder bg-white px-3.5 py-2 text-left text-xs hover:border-amberbrand"
+                  >
+                    <MapPin className="h-4 w-4 shrink-0 text-amberbrand" />
+                    <div className="truncate">
+                      <span className="font-bold text-chocolate">{addr.label}: </span>
+                      <span className="text-mocha">{addr.line1}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="mt-4 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-mocha">
+                Popular Areas
+              </p>
               {SAVED_LOCATIONS.map((loc) => (
                 <button
-                  key={loc}
+                  key={loc.label}
                   onClick={() => {
-                    setDeliveryAddress(loc);
+                    setDeliveryAddress(loc.label, { lat: loc.lat, lng: loc.lng });
                     setLocOpen(false);
                   }}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
-                    deliveryAddress === loc
+                  className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition ${
+                    deliveryAddress === loc.label
                       ? 'border-amberbrand bg-champagne/40 font-semibold text-chocolate'
                       : 'border-softborder bg-cream/60 text-mocha hover:border-amberbrand/50'
                   }`}
                 >
                   <MapPin className="h-4 w-4 text-amberbrand" />
-                  <span>{loc}</span>
+                  <span>{loc.label}</span>
                 </button>
               ))}
             </div>
@@ -247,4 +432,3 @@ export function Layout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

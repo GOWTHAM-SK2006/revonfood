@@ -1,17 +1,25 @@
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.models.entities import (
+    Addon,
     Address,
     Banner,
     Category,
+    CommissionRule,
     Coupon,
+    DeliveryPartner,
+    FoodVariant,
     MenuItem,
     Notification,
     Order,
     OrderItem,
+    OrderStatusHistory,
+    PlatformSetting,
     Restaurant,
+    RestaurantHour,
     SupportTicket,
     User,
 )
@@ -21,13 +29,18 @@ def seed_database(db: Session) -> None:
     if db.query(Category).first():
         return
 
-    # Demo Users for every role
+    now = datetime.now(timezone.utc)
+
+    # Demo Users for every role (ONLY run when AUTO_SEED=true in non-production environments)
     customer = User(
         full_name="Aarav Kumar",
         email="customer@revon.app",
         phone="+91 98765 43210",
         password_hash=hash_password("revon123"),
         role="CUSTOMER",
+        is_email_verified=True,
+        is_phone_verified=True,
+        privacy_consent_at=now,
     )
     owner = User(
         full_name="Meera Krishnan",
@@ -35,6 +48,8 @@ def seed_database(db: Session) -> None:
         phone="+91 98765 43211",
         password_hash=hash_password("revon123"),
         role="RESTAURANT_OWNER",
+        is_email_verified=True,
+        privacy_consent_at=now,
     )
     rider = User(
         full_name="Karthik Raja",
@@ -42,6 +57,8 @@ def seed_database(db: Session) -> None:
         phone="+91 98765 43212",
         password_hash=hash_password("revon123"),
         role="DELIVERY_PARTNER",
+        is_email_verified=True,
+        privacy_consent_at=now,
     )
     support = User(
         full_name="Priya Nair",
@@ -49,6 +66,8 @@ def seed_database(db: Session) -> None:
         phone="+91 98765 43213",
         password_hash=hash_password("revon123"),
         role="SUPPORT",
+        is_email_verified=True,
+        privacy_consent_at=now,
     )
     admin = User(
         full_name="REVON Admin",
@@ -56,32 +75,55 @@ def seed_database(db: Session) -> None:
         phone="+91 98765 43214",
         password_hash=hash_password("revon123"),
         role="SUPER_ADMIN",
+        is_email_verified=True,
+        privacy_consent_at=now,
     )
     db.add_all([customer, owner, rider, support, admin])
     db.flush()
+
+    db.add(
+        DeliveryPartner(
+            user_id=rider.id,
+            vehicle_type="BIKE",
+            vehicle_number="TN-14-AB-4821",
+            kyc_status="APPROVED",
+            is_online=True,
+            current_lat=Decimal("12.924900"),
+            current_lng=Decimal("80.100000"),
+            last_location_at=now,
+            bank_upi_id="karthik@upi",
+        )
+    )
 
     db.add_all([
         Address(
             user_id=customer.id,
             label="Home",
             line1="42, Grand Southern Trunk Rd, East Tambaram",
+            landmark="Near Tambaram Railway Station",
             area="Tambaram",
             city="Chennai",
+            state="Tamil Nadu",
             pincode="600045",
             is_default=True,
+            lat=Decimal("12.924900"),
+            lng=Decimal("80.127500"),
         ),
         Address(
             user_id=customer.id,
             label="Work",
             line1="18, Velachery Main Road, Guindy",
+            landmark="Opposite Industrial Estate",
             area="Guindy",
             city="Chennai",
+            state="Tamil Nadu",
             pincode="600032",
             is_default=False,
+            lat=Decimal("13.006700"),
+            lng=Decimal("80.220600"),
         ),
     ])
 
-    # Banners
     db.add_all([
         Banner(
             eyebrow="Discover Great Food",
@@ -125,8 +167,7 @@ def seed_database(db: Session) -> None:
         ),
     ])
 
-    # Categories
-    categories_data = [
+    for name, slug, icon, order in [
         ("All", "all", "utensils", 0),
         ("Pizza", "pizza", "pizza", 1),
         ("Burgers", "burgers", "beef", 2),
@@ -137,11 +178,9 @@ def seed_database(db: Session) -> None:
         ("Desserts", "desserts", "cake-slice", 7),
         ("Beverages", "beverages", "cup-soda", 8),
         ("Healthy", "healthy", "leaf", 9),
-    ]
-    for name, slug, icon, order in categories_data:
+    ]:
         db.add(Category(name=name, slug=slug, icon_name=icon, sort_order=order))
 
-    # Restaurants
     restaurants = [
         Restaurant(
             owner_id=owner.id,
@@ -152,15 +191,22 @@ def seed_database(db: Session) -> None:
             area="Tambaram",
             city="Chennai",
             address="14, Selaiyur High Rd, East Tambaram, Chennai",
+            lat=Decimal("12.922900"),
+            lng=Decimal("80.127500"),
             cover_image="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=85",
             rating=Decimal("4.80"),
             review_count=482,
             delivery_time_min=25,
             delivery_time_max=30,
             delivery_fee=Decimal("25.00"),
+            packaging_fee=Decimal("10.00"),
             cost_for_two=Decimal("550.00"),
             offer_text="30% OFF up to ₹120",
             is_featured=True,
+            is_approved=True,
+            approval_status="APPROVED",
+            fssai_license="12426000001001",
+            fssai_valid_until=now + timedelta(days=365),
         ),
         Restaurant(
             owner_id=owner.id,
@@ -171,15 +217,22 @@ def seed_database(db: Session) -> None:
             area="Tambaram",
             city="Chennai",
             address="29, Camp Road Junction, Tambaram, Chennai",
+            lat=Decimal("12.928100"),
+            lng=Decimal("80.132100"),
             cover_image="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=85",
             rating=Decimal("4.70"),
             review_count=365,
             delivery_time_min=30,
             delivery_time_max=35,
             delivery_fee=Decimal("29.00"),
+            packaging_fee=Decimal("12.00"),
             cost_for_two=Decimal("600.00"),
             offer_text="40% OFF Weekend Special",
             is_featured=True,
+            is_approved=True,
+            approval_status="APPROVED",
+            fssai_license="12426000001002",
+            fssai_valid_until=now + timedelta(days=365),
         ),
         Restaurant(
             owner_id=owner.id,
@@ -190,15 +243,22 @@ def seed_database(db: Session) -> None:
             area="Chromepet",
             city="Chennai",
             address="88, GST Road, Chromepet, Chennai",
+            lat=Decimal("12.951600"),
+            lng=Decimal("80.146200"),
             cover_image="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=85",
             rating=Decimal("4.90"),
             review_count=910,
             delivery_time_min=22,
             delivery_time_max=28,
             delivery_fee=Decimal("19.00"),
+            packaging_fee=Decimal("15.00"),
             cost_for_two=Decimal("500.00"),
             offer_text="FREE Delivery above ₹299",
             is_featured=True,
+            is_approved=True,
+            approval_status="APPROVED",
+            fssai_license="12426000001003",
+            fssai_valid_until=now + timedelta(days=365),
         ),
         Restaurant(
             owner_id=owner.id,
@@ -209,15 +269,22 @@ def seed_database(db: Session) -> None:
             area="Velachery",
             city="Chennai",
             address="52, 100 Feet Bypass Rd, Velachery, Chennai",
+            lat=Decimal("12.981500"),
+            lng=Decimal("80.218000"),
             cover_image="https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=900&q=85",
             rating=Decimal("4.60"),
             review_count=274,
             delivery_time_min=32,
             delivery_time_max=40,
             delivery_fee=Decimal("35.00"),
+            packaging_fee=Decimal("10.00"),
             cost_for_two=Decimal("700.00"),
             offer_text="20% OFF on orders ₹499+",
             is_featured=False,
+            is_approved=True,
+            approval_status="APPROVED",
+            fssai_license="12426000001004",
+            fssai_valid_until=now + timedelta(days=365),
         ),
         Restaurant(
             owner_id=owner.id,
@@ -228,16 +295,23 @@ def seed_database(db: Session) -> None:
             area="Adyar",
             city="Chennai",
             address="12, Sardar Patel Rd, Adyar, Chennai",
+            lat=Decimal("13.001200"),
+            lng=Decimal("80.256500"),
             cover_image="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=85",
             rating=Decimal("4.80"),
             review_count=198,
             delivery_time_min=20,
             delivery_time_max=28,
             delivery_fee=Decimal("25.00"),
+            packaging_fee=Decimal("10.00"),
             cost_for_two=Decimal("480.00"),
             offer_text="Flat ₹75 OFF",
             is_veg_only=True,
             is_featured=True,
+            is_approved=True,
+            approval_status="APPROVED",
+            fssai_license="12426000001005",
+            fssai_valid_until=now + timedelta(days=365),
         ),
         Restaurant(
             owner_id=owner.id,
@@ -248,26 +322,35 @@ def seed_database(db: Session) -> None:
             area="Tambaram",
             city="Chennai",
             address="7, Mudichur Road, West Tambaram, Chennai",
+            lat=Decimal("12.923400"),
+            lng=Decimal("80.112000"),
             cover_image="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=900&q=85",
             rating=Decimal("4.70"),
             review_count=512,
             delivery_time_min=18,
             delivery_time_max=25,
             delivery_fee=Decimal("19.00"),
+            packaging_fee=Decimal("8.00"),
             cost_for_two=Decimal("320.00"),
             offer_text="15% OFF First Order",
             is_veg_only=True,
             is_featured=False,
+            is_approved=True,
+            approval_status="APPROVED",
+            fssai_license="12426000001006",
+            fssai_valid_until=now + timedelta(days=365),
         ),
     ]
     db.add_all(restaurants)
     db.flush()
 
+    for r in restaurants:
+        for d in range(7):
+            db.add(RestaurantHour(restaurant_id=r.id, day_of_week=d, open_time="10:00", close_time="23:00"))
+
     r_curry, r_urban, r_royal, r_spice, r_studio, r_madras = restaurants
 
-    # Menu items
     menu_items = [
-        # The Curry House
         MenuItem(
             restaurant_id=r_curry.id,
             name="Chettinad Chicken Biryani",
@@ -291,6 +374,7 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=600&q=80",
             is_veg=True,
             is_popular=True,
+            allergen_info="Dairy, Cashews",
             rating=Decimal("4.70"),
         ),
         MenuItem(
@@ -303,9 +387,9 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&q=80",
             is_veg=True,
             is_popular=True,
+            allergen_info="Dairy",
             rating=Decimal("4.80"),
         ),
-        # Urban Bites
         MenuItem(
             restaurant_id=r_urban.id,
             name="Signature Amber Smash Burger",
@@ -317,6 +401,7 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80",
             is_veg=False,
             is_popular=True,
+            allergen_info="Gluten, Dairy",
             rating=Decimal("4.80"),
         ),
         MenuItem(
@@ -329,9 +414,9 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80",
             is_veg=True,
             is_popular=True,
+            allergen_info="Gluten, Dairy",
             rating=Decimal("4.70"),
         ),
-        # Royal Biryani
         MenuItem(
             restaurant_id=r_royal.id,
             name="Royal Hyderabadi Dum Biryani",
@@ -355,9 +440,9 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80",
             is_veg=True,
             is_popular=False,
+            allergen_info="Dairy",
             rating=Decimal("4.60"),
         ),
-        # Spice Garden
         MenuItem(
             restaurant_id=r_spice.id,
             name="Smoky Tandoori Platter",
@@ -370,7 +455,6 @@ def seed_database(db: Session) -> None:
             is_popular=True,
             rating=Decimal("4.70"),
         ),
-        # The Food Studio
         MenuItem(
             restaurant_id=r_studio.id,
             name="Salted Caramel Hazelnut Tart",
@@ -381,6 +465,7 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=600&q=80",
             is_veg=True,
             is_popular=True,
+            allergen_info="Nuts, Dairy, Gluten",
             rating=Decimal("4.90"),
         ),
         MenuItem(
@@ -395,7 +480,6 @@ def seed_database(db: Session) -> None:
             is_popular=True,
             rating=Decimal("4.80"),
         ),
-        # Madras Kitchen
         MenuItem(
             restaurant_id=r_madras.id,
             name="Crispy Schezwan Hakka Noodles",
@@ -406,12 +490,24 @@ def seed_database(db: Session) -> None:
             image_url="https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&q=80",
             is_veg=True,
             is_popular=True,
+            allergen_info="Gluten, Soy",
             rating=Decimal("4.60"),
         ),
     ]
     db.add_all(menu_items)
+    db.flush()
 
-    # Coupons
+    # Sample variants & add-ons for customization flow
+    db.add_all([
+        FoodVariant(menu_item_id=menu_items[0].id, label="Regular", price_delta=Decimal("0.00"), is_default=True),
+        FoodVariant(menu_item_id=menu_items[0].id, label="Family Bucket (Serves 3)", price_delta=Decimal("290.00")),
+        Addon(menu_item_id=menu_items[0].id, name="Extra Boiled Egg", price=Decimal("25.00"), is_veg=False),
+        Addon(menu_item_id=menu_items[0].id, name="Onion Raita", price=Decimal("30.00"), is_veg=True),
+        FoodVariant(menu_item_id=menu_items[3].id, label="Single Patty", price_delta=Decimal("0.00"), is_default=True),
+        FoodVariant(menu_item_id=menu_items[3].id, label="Double Cheese", price_delta=Decimal("90.00")),
+        Addon(menu_item_id=menu_items[3].id, name="Peri Peri Fries", price=Decimal("79.00"), is_veg=True),
+    ])
+
     db.add_all([
         Coupon(
             code="REVON40",
@@ -421,6 +517,10 @@ def seed_database(db: Session) -> None:
             discount_value=Decimal("40.00"),
             min_order_amount=Decimal("249.00"),
             max_discount=Decimal("150.00"),
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=365),
+            per_user_limit=5,
+            usage_limit=5000,
         ),
         Coupon(
             code="WELCOME75",
@@ -430,6 +530,10 @@ def seed_database(db: Session) -> None:
             discount_value=Decimal("75.00"),
             min_order_amount=Decimal("199.00"),
             max_discount=Decimal("75.00"),
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=365),
+            per_user_limit=1,
+            usage_limit=10000,
         ),
         Coupon(
             code="FEAST20",
@@ -439,10 +543,21 @@ def seed_database(db: Session) -> None:
             discount_value=Decimal("20.00"),
             min_order_amount=Decimal("499.00"),
             max_discount=Decimal("200.00"),
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=365),
+            per_user_limit=5,
+            usage_limit=5000,
         ),
     ])
 
-    # Sample order for immediate tracking & dashboard metrics
+    db.add(CommissionRule(restaurant_id=None, rate_percent=Decimal("18.00"), notes="Default platform commission"))
+    db.add_all([
+        PlatformSetting(key="platform_fee", value="12.00", description="Flat platform convenience fee (INR)"),
+        PlatformSetting(key="cod_enabled", value="true", description="Enable Cash on Delivery"),
+        PlatformSetting(key="cod_max_amount", value="1500.00", description="Maximum COD order value (INR)"),
+        PlatformSetting(key="delivery_radius_km", value="15.0", description="Maximum hyperlocal delivery radius"),
+    ])
+
     sample_order = Order(
         order_number="RVN-100248",
         customer_id=customer.id,
@@ -450,21 +565,38 @@ def seed_database(db: Session) -> None:
         delivery_partner_id=rider.id,
         status="OUT_FOR_DELIVERY",
         delivery_address="42, Grand Southern Trunk Rd, East Tambaram, Chennai - 600045",
+        delivery_lat=Decimal("12.924900"),
+        delivery_lng=Decimal("80.127500"),
         contact_phone="+91 98765 43210",
         payment_method="UPI",
         payment_status="PAID",
         coupon_code="WELCOME75",
+        invoice_number="INV-2627-100248",
         subtotal=Decimal("549.00"),
         delivery_fee=Decimal("25.00"),
+        packaging_fee=Decimal("10.00"),
         platform_fee=Decimal("12.00"),
-        tax_amount=Decimal("27.45"),
+        food_gst_amount=Decimal("27.45"),
+        service_gst_amount=Decimal("6.66"),
+        tax_amount=Decimal("34.11"),
         discount_amount=Decimal("75.00"),
-        total_amount=Decimal("538.45"),
+        total_amount=Decimal("555.11"),
+        delivery_otp="4829",
         estimated_minutes=14,
     )
     db.add(sample_order)
     db.flush()
 
+    db.add(
+        OrderStatusHistory(
+            order_id=sample_order.id,
+            from_status="PLACED",
+            to_status="OUT_FOR_DELIVERY",
+            actor_id=rider.id,
+            actor_role="DELIVERY_PARTNER",
+            note="Sample active delivery",
+        )
+    )
     db.add_all([
         OrderItem(
             order_id=sample_order.id,
@@ -502,8 +634,8 @@ def seed_database(db: Session) -> None:
             user_id=customer.id,
             title="Order RVN-100248 is on the way!",
             message="Karthik Raja has picked up your order from The Curry House.",
+            category="ORDER",
         )
     )
 
     db.commit()
-
