@@ -18,6 +18,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { api, openReconnectingSocket } from '../lib/api';
 import { Address, NotificationItem } from '../types';
+import { ScrollProgressBar } from './Motion';
 
 const SAVED_LOCATIONS = [
   { label: 'Chennai, Tambaram', lat: 12.9249, lng: 80.1275 },
@@ -70,6 +71,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [cartBump, setCartBump] = useState(false);
+
+  useEffect(() => {
+    if (totalCount <= 0) return;
+    setCartBump(false);
+    const id = window.requestAnimationFrame(() => setCartBump(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [totalCount]);
 
   const loadNotifications = () => {
     if (!user) {
@@ -278,10 +287,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </div>
+        <ScrollProgressBar />
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 md:pb-14">
+      {/* Main Content with GPU-composited page transition */}
+      <main
+        key={pathname}
+        className="animate-page-enter mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 md:pb-14"
+      >
         {children}
       </main>
 
@@ -315,20 +328,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Floating Cart Bar */}
       {totalCount > 0 && pathname !== '/cart' && (
-        <div className="fixed bottom-[calc(5.6rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6">
+        <div
+          onAnimationEnd={() => setCartBump(false)}
+          className={`fixed bottom-[calc(5.6rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6 ${
+            cartBump ? 'animate-cart-bump' : ''
+          }`}
+        >
           <Link
             to="/cart"
-            className="flex items-center justify-between rounded-full bg-chocolate px-5 py-3 text-cream shadow-pill transition hover:bg-mocha active:scale-[0.98]"
+            className="flex items-center justify-between rounded-full border border-white/10 bg-chocolate px-5 py-3 text-cream shadow-pill transition-[transform,background-color] duration-200 hover:bg-mocha active:scale-[0.98]"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amberbrand text-white shadow-sm">
                 <ShoppingBag className="h-4 w-4" />
               </div>
               <div className="leading-tight">
-                <div className="text-sm font-semibold">
+                <div className="text-sm font-semibold tabular-nums">
                   {totalCount} {totalCount === 1 ? 'item' : 'items'} in cart
                 </div>
-                <div className="text-[11px] text-champagne">₹{subtotal.toFixed(0)} + fees &amp; GST</div>
+                <div className="text-[11px] tabular-nums text-champagne">
+                  ₹{subtotal.toFixed(0)} + fees &amp; GST
+                </div>
               </div>
             </div>
             <span className="text-sm font-semibold text-champagne">View Cart →</span>

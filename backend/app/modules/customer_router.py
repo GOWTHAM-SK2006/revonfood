@@ -471,6 +471,57 @@ def create_address(
     }
 
 
+class AddressUpdate(BaseModel):
+    label: Optional[str] = Field(default=None, max_length=60)
+    line1: Optional[str] = Field(default=None, min_length=4, max_length=255)
+    landmark: Optional[str] = Field(default=None, max_length=160)
+    area: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    city: Optional[str] = Field(default=None, max_length=80)
+    state: Optional[str] = Field(default=None, max_length=80)
+    pincode: Optional[str] = Field(default=None, min_length=6, max_length=12)
+    delivery_instructions: Optional[str] = Field(default=None, max_length=240)
+    is_default: Optional[bool] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+
+
+@router.patch("/addresses/{address_id}")
+def update_address(
+    address_id: str,
+    payload: AddressUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    addr = (
+        db.query(Address)
+        .filter(Address.id == address_id, Address.user_id == current_user.id)
+        .first()
+    )
+    if not addr:
+        raise HTTPException(status_code=404, detail="Address not found")
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(Address).filter(Address.user_id == current_user.id).update({"is_default": False})
+    for k, v in data.items():
+        setattr(addr, k, v)
+    db.commit()
+    db.refresh(addr)
+    return {
+        "id": addr.id,
+        "label": addr.label,
+        "line1": addr.line1,
+        "landmark": addr.landmark,
+        "area": addr.area,
+        "city": addr.city,
+        "state": addr.state,
+        "pincode": addr.pincode,
+        "delivery_instructions": addr.delivery_instructions,
+        "is_default": addr.is_default,
+        "lat": float(addr.lat) if addr.lat is not None else None,
+        "lng": float(addr.lng) if addr.lng is not None else None,
+    }
+
+
 @router.delete("/addresses/{address_id}")
 def delete_address(
     address_id: str,
