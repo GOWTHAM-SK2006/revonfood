@@ -4,6 +4,8 @@ import {
   Bell,
   ChevronDown,
   Crosshair,
+  Crown,
+  Gift,
   Home,
   LayoutGrid,
   MapPin,
@@ -63,7 +65,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { deliveryAddress, setDeliveryAddress, totalCount, subtotal } = useCart();
+  const { deliveryAddress, setDeliveryAddress, totalCount, subtotal, restaurantName, clearCart } =
+    useCart();
 
   const [locOpen, setLocOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -159,9 +162,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-cream text-chocolate">
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-softborder/80 bg-cream/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6 lg:gap-8">
-            <RevonLogo />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+          <div className="flex min-w-0 items-center gap-6 lg:gap-8">
+            <div className="hidden md:block">
+              <RevonLogo />
+            </div>
+
+            {/* Mobile Compact Location Header (label + address below) */}
+            <button
+              onClick={() => setLocOpen(true)}
+              className="flex min-w-0 flex-1 flex-col items-start text-left md:hidden"
+            >
+              <span className="flex items-center gap-1 text-sm font-bold leading-tight text-chocolate">
+                <MapPin className="h-4 w-4 shrink-0 text-amberbrand" />
+                <span className="truncate">
+                  {deliveryAddress.includes(',') ? deliveryAddress.split(',')[0] : 'Deliver to'}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-mocha" />
+              </span>
+              <span className="max-w-[195px] truncate pl-5 text-[11px] font-medium text-mocha/85">
+                {deliveryAddress}
+              </span>
+            </button>
+
             {/* Desktop Customer Navigation */}
             <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
               {navItems.map((item) => {
@@ -184,16 +207,37 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="relative flex items-center gap-1.5 sm:gap-2.5">
+          <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Desktop Location Selector */}
             <button
               onClick={() => setLocOpen(true)}
-              className="flex max-w-[140px] items-center gap-1.5 rounded-full border border-softborder bg-white px-2.5 py-1.5 text-xs font-medium text-chocolate shadow-sm transition hover:border-amberbrand/60 sm:max-w-[230px] sm:px-3.5 sm:py-2 sm:text-sm"
+              className="hidden max-w-[230px] items-center gap-1.5 rounded-full border border-softborder bg-white px-3.5 py-2 text-sm font-medium text-chocolate shadow-sm transition hover:border-amberbrand/60 md:flex"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-amberbrand" />
               <span className="truncate">{deliveryAddress}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-mocha" />
             </button>
 
+            {/* REVON Gold Shortcut */}
+            <button
+              onClick={() => navigate('/account?view=gold')}
+              aria-label="REVON Gold"
+              className="inline-flex h-9 items-center gap-1 rounded-full border border-amberbrand/35 bg-gradient-to-r from-[#FFF5DF] to-champagne/75 px-2.5 text-[10px] font-bold uppercase tracking-wide text-chocolate shadow-sm transition hover:border-amberbrand active:scale-95 sm:h-10 sm:px-3"
+            >
+              <Crown className="h-3.5 w-3.5 text-amberbrand" />
+              <span>Gold</span>
+            </button>
+
+            {/* Rewards Shortcut */}
+            <button
+              onClick={() => navigate('/account?view=rewards')}
+              aria-label="Rewards and Offers"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-softborder bg-white text-mocha shadow-sm transition hover:border-amberbrand/60 hover:text-chocolate sm:h-10 sm:w-10"
+            >
+              <Gift className="h-4 w-4 text-amberbrand" />
+            </button>
+
+            {/* Notification Shortcut */}
             <button
               onClick={() => {
                 setNotifOpen((v) => !v);
@@ -210,17 +254,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </button>
 
+            {/* Customer Profile Avatar */}
             <button
               onClick={() => navigate('/account')}
               aria-label="Account"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-softborder bg-white text-mocha shadow-sm transition hover:border-amberbrand/60 hover:text-chocolate sm:h-10 sm:w-10"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-softborder bg-champagne/60 text-chocolate shadow-sm transition hover:border-amberbrand sm:h-10 sm:w-10"
             >
               {user ? (
-                <span className="text-xs font-bold text-amberbrand">
+                <span className="text-xs font-bold text-chocolate">
                   {user.full_name.charAt(0).toUpperCase()}
                 </span>
               ) : (
-                <User className="h-4 w-4" />
+                <User className="h-4 w-4 text-mocha" />
               )}
             </button>
 
@@ -326,33 +371,41 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Floating Cart Bar */}
+      {/* Floating Cart Preview (sits cleanly above unchanged floating bottom nav) */}
       {totalCount > 0 && pathname !== '/cart' && (
         <div
           onAnimationEnd={() => setCartBump(false)}
-          className={`fixed bottom-[calc(5.6rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6 ${
+          className={`fixed bottom-[calc(5.6rem+env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-lg sm:left-6 sm:right-6 md:bottom-6 ${
             cartBump ? 'animate-cart-bump' : ''
           }`}
         >
-          <Link
-            to="/cart"
-            className="flex items-center justify-between rounded-full border border-white/10 bg-chocolate px-5 py-3 text-cream shadow-pill transition-[transform,background-color] duration-200 hover:bg-mocha active:scale-[0.98]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amberbrand text-white shadow-sm">
-                <ShoppingBag className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 rounded-full border border-softborder bg-white/95 p-2 pl-3 shadow-pill backdrop-blur-xl">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-champagne/75 text-amberbrand">
+              <ShoppingBag className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-xs font-bold text-chocolate sm:text-sm">
+                {restaurantName || 'Your Order'}
               </div>
-              <div className="leading-tight">
-                <div className="text-sm font-semibold tabular-nums">
-                  {totalCount} {totalCount === 1 ? 'item' : 'items'} in cart
-                </div>
-                <div className="text-[11px] tabular-nums text-champagne">
-                  ₹{subtotal.toFixed(0)} + fees &amp; GST
-                </div>
+              <div className="tabular-nums text-[11px] font-medium text-mocha">
+                {totalCount} {totalCount === 1 ? 'item' : 'items'} • ₹{subtotal.toFixed(0)}
               </div>
             </div>
-            <span className="text-sm font-semibold text-champagne">View Cart →</span>
-          </Link>
+            <Link
+              to="/cart"
+              className="shrink-0 rounded-full bg-amberbrand px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-chocolate active:scale-95"
+            >
+              View Cart
+            </Link>
+            <button
+              type="button"
+              onClick={clearCart}
+              aria-label="Clear cart"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-softborder bg-cream text-mocha transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
