@@ -7,25 +7,37 @@ import {
   Beef,
   Bike,
   CakeSlice,
+  Check,
   ChefHat,
-  Clock,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   CupSoda,
   Flame,
-  Heart,
   Leaf,
   Pizza,
-  Plus,
+  RotateCcw,
   Salad,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Soup,
-  Star,
+  TicketPercent,
   Utensils,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { Banner, Category, MenuItem, Restaurant } from '../types';
+import { Banner, Category, Coupon, MenuItem, Order, Restaurant } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+import {
+  ErrorBanner,
+  FoodCard,
+  RestaurantCard,
+  RestaurantSkeletonGrid,
+  SectionHeading,
+  optimizeImageUrl,
+} from '../components/ui';
 
 interface HomeData {
   hero_banners: Banner[];
@@ -50,35 +62,61 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
 };
 
 const BENEFITS = [
-  { label: 'Fast Delivery', icon: Bike },
-  { label: 'Top Restaurants', icon: Award },
-  { label: 'Exciting Offers', icon: BadgePercent },
-  { label: 'Safe & Hygienic', icon: ShieldCheck },
+  { label: 'Fast Delivery', desc: 'Hot to your door', icon: Bike },
+  { label: 'Top Restaurants', desc: 'Curated kitchens', icon: Award },
+  { label: 'Exciting Offers', desc: 'Daily savings', icon: BadgePercent },
+  { label: 'Safe & Hygienic', desc: 'Verified partners', icon: ShieldCheck },
 ];
 
 export function HomePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { favourites, toggleFavourite, addItem, forceReplaceAndAdd } = useCart();
+  const { showToast } = useToast();
+
   const [data, setData] = useState<HomeData | null>(null);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeCat, setActiveCat] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [conflictItem, setConflictItem] = useState<MenuItem | null>(null);
 
-  useEffect(() => {
-    api
-      .get<HomeData>('/home')
-      .then(setData)
+  const loadHome = () => {
+    setLoading(true);
+    setError('');
+    Promise.all([
+      api.get<HomeData>('/home').then(setData),
+      api.get<Coupon[]>('/coupons').then(setCoupons).catch(() => {}),
+    ])
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load homepage'))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadHome();
   }, []);
 
   useEffect(() => {
+    if (!user) {
+      setRecentOrders([]);
+      return;
+    }
+    api
+      .get<Order[]>('/orders')
+      .then((orders) => setRecentOrders(orders.slice(0, 4)))
+      .catch(() => {});
+  }, [user]);
+
+  useEffect(() => {
     if (!data?.hero_banners?.length) return;
-    const id = setInterval(() => {
+    const id = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % data.hero_banners.length);
-    }, 5000);
-    return () => clearInterval(id);
+    }, 5500);
+    return () => window.clearInterval(id);
   }, [data?.hero_banners?.length]);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -87,122 +125,183 @@ export function HomePage() {
   };
 
   const handleAdd = (item: MenuItem) => {
+    if (item.variants?.length || item.addons?.length) {
+      const targetRest = data?.top_restaurants.find((r) => r.id === item.restaurant_id);
+      if (targetRest) {
+        navigate(`/restaurant/${targetRest.slug}`);
+        return;
+      }
+    }
     const ok = addItem(item, item.restaurant_name);
     if (!ok) setConflictItem(item);
+    else showToast(`${item.name} added to cart`, 'success');
+  };
+
+  const copyCoupon = (code: string) => {
+    navigator.clipboard.writeText(code).catch(() => {});
+    setCopiedCode(code);
+    showToast(`Coupon ${code} copied!`, 'success');
+    window.setTimeout(() => setCopiedCode(null), 1800);
   };
 
   if (loading) {
     return (
-      <div className="space-y-6 py-4">
+      <div className="space-y-7 py-2">
         <div className="h-12 animate-pulse rounded-full bg-champagne/40" />
-        <div className="h-64 animate-pulse rounded-3xl bg-champagne/40" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="h-64 animate-pulse rounded-[30px] bg-champagne/45 sm:h-80" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="h-20 animate-pulse rounded-2xl bg-champagne/40" />
           ))}
         </div>
+        <RestaurantSkeletonGrid count={3} />
       </div>
     );
   }
 
-  const banner = data?.hero_banners[activeSlide] || data?.hero_banners[0];
+  const banners = data?.hero_banners || [];
+  const banner = banners[activeSlide] || banners[0];
+  const recommended = [...(data?.top_restaurants || [])]
+    .sort((a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating)
+    .slice(0, 3);
+  const firstName = user?.full_name?.split(' ')[0];
 
   return (
-    <div className="space-y-8">
-      {/* Search Bar */}
-      <form onSubmit={handleSearch} className="flex items-center gap-2.5">
-        <div className="flex flex-1 items-center gap-3 rounded-full border border-softborder bg-white px-4 py-3 shadow-card">
-          <Search className="h-5 w-5 text-mocha" />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search for restaurants, cuisines or dishes..."
-            className="w-full bg-transparent text-sm text-chocolate placeholder:text-mocha/60 outline-none"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate('/discover')}
-          aria-label="Filters"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-softborder bg-cardlight text-chocolate shadow-card transition hover:border-amberbrand"
-        >
-          <SlidersHorizontal className="h-5 w-5" />
-        </button>
-      </form>
+    <div className="animate-fade-up space-y-9">
+      {error && <ErrorBanner message={error} onRetry={loadHome} />}
+
+      {/* Greeting + Search */}
+      <section className="space-y-3">
+        {firstName && (
+          <p className="text-sm font-medium text-mocha">
+            Good to see you, <span className="font-semibold text-chocolate">{firstName}</span> — what are you craving today?
+          </p>
+        )}
+        <form onSubmit={handleSearch} className="flex items-center gap-2.5">
+          <div className="flex flex-1 items-center gap-3 rounded-full border border-softborder bg-white px-5 py-3 shadow-card transition focus-within:border-amberbrand focus-within:ring-2 focus-within:ring-champagne/60">
+            <Search className="h-5 w-5 shrink-0 text-amberbrand" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search for restaurants, cuisines or dishes..."
+              className="w-full bg-transparent text-sm text-chocolate placeholder:text-mocha/55 outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/discover')}
+            aria-label="Filter restaurants"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-softborder bg-white text-chocolate shadow-card transition hover:border-amberbrand hover:bg-champagne/30 active:scale-95"
+          >
+            <SlidersHorizontal className="h-5 w-5" />
+          </button>
+        </form>
+      </section>
 
       {/* Hero Promotional Banner Carousel */}
       {banner && (
-        <section className="relative overflow-hidden rounded-[28px] border border-softborder bg-gradient-to-br from-[#F7E8CC] via-[#FFF3DD] to-[#F4D9A0]/70 p-6 shadow-soft sm:p-10">
-          <div className="grid items-center gap-6 md:grid-cols-12">
-            <div className="z-10 space-y-3 md:col-span-6">
-              <p className="text-sm font-semibold text-mocha">{banner.eyebrow}</p>
-              <h1 className="font-serif text-4xl font-bold leading-[1.08] tracking-tight text-chocolate sm:text-5xl">
+        <section className="relative overflow-hidden rounded-[32px] border border-softborder bg-gradient-to-br from-[#FBF0D9] via-[#FFF6E5] to-[#F4D9A0]/80 p-6 shadow-soft sm:p-9 lg:p-11">
+          <div className="grid items-center gap-6 md:grid-cols-12 md:gap-8">
+            <div className="z-10 space-y-3.5 md:col-span-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amberbrand/25 bg-white/80 px-3.5 py-1 text-xs font-semibold text-mocha backdrop-blur-sm">
+                <Flame className="h-3.5 w-3.5 text-amberbrand" />
+                {banner.eyebrow}
+              </span>
+              <h1 className="font-serif text-4xl font-bold leading-[1.06] tracking-tight text-chocolate sm:text-5xl lg:text-[3.4rem]">
                 {banner.title}
               </h1>
-              <p className="max-w-md text-sm text-mocha sm:text-base">{banner.subtitle}</p>
-              <div className="pt-2">
-                <Link
-                  to={banner.cta_link}
-                  className="inline-flex items-center gap-2 rounded-full bg-amberbrand px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-chocolate"
-                >
+              <p className="max-w-md text-sm leading-relaxed text-mocha sm:text-base">
+                {banner.subtitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link to={banner.cta_link} className="revon-btn-primary px-7">
                   {banner.cta_text}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
+                <Link
+                  to="/offers"
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold text-chocolate transition hover:text-amberbrand"
+                >
+                  View Offers
+                </Link>
               </div>
             </div>
+
             <div className="relative md:col-span-6">
-              <div className="overflow-hidden rounded-3xl border-4 border-white/70 shadow-card">
+              <div className="aspect-[16/10] overflow-hidden rounded-[26px] border-4 border-white/85 bg-champagne/30 shadow-soft">
                 <img
-                  src={banner.image_url}
+                  key={banner.id}
+                  src={optimizeImageUrl(banner.image_url, 1200)}
                   alt={banner.title}
-                  className="h-52 w-full object-cover sm:h-64 md:h-72"
+                  decoding="async"
+                  className="h-full w-full object-cover transition duration-700"
                 />
               </div>
             </div>
           </div>
 
-          {/* Carousel Dots */}
-          <div className="mt-5 flex items-center justify-center gap-2">
-            {data?.hero_banners.map((b, i) => (
+          {/* Controls & Dots */}
+          {banners.length > 1 && (
+            <div className="mt-5 flex items-center justify-center gap-4">
               <button
-                key={b.id}
-                onClick={() => setActiveSlide(i)}
-                aria-label={`Slide ${i + 1}`}
-                className={`h-2 rounded-full transition-all ${
-                  i === activeSlide ? 'w-6 bg-amberbrand' : 'w-2 bg-mocha/30'
-                }`}
-              />
-            ))}
-          </div>
+                type="button"
+                aria-label="Previous banner"
+                onClick={() => setActiveSlide((prev) => (prev - 1 + banners.length) % banners.length)}
+                className="hidden h-8 w-8 items-center justify-center rounded-full border border-softborder bg-white/85 text-chocolate transition hover:border-amberbrand sm:flex"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-2">
+                {banners.map((b, i) => (
+                  <button
+                    key={b.id}
+                    onClick={() => setActiveSlide(i)}
+                    aria-label={`Banner slide ${i + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      i === activeSlide ? 'w-7 bg-amberbrand' : 'w-2 bg-mocha/30 hover:bg-mocha/50'
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label="Next banner"
+                onClick={() => setActiveSlide((prev) => (prev + 1) % banners.length)}
+                className="hidden h-8 w-8 items-center justify-center rounded-full border border-softborder bg-white/85 text-chocolate transition hover:border-amberbrand sm:flex"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </section>
       )}
 
       {/* Quick Benefits */}
-      <section className="grid grid-cols-2 gap-3 rounded-3xl border border-softborder bg-[#FBF2E3] p-3 sm:grid-cols-4 sm:p-4">
-        {BENEFITS.map(({ label, icon: Icon }) => (
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        {BENEFITS.map(({ label, desc, icon: Icon }) => (
           <div
             key={label}
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center"
+            className="flex items-center gap-3 rounded-2xl border border-softborder bg-white p-3.5 shadow-card sm:flex-col sm:p-4 sm:text-center"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-champagne/60 text-amberbrand">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-champagne/60 text-amberbrand">
               <Icon className="h-5 w-5" />
             </div>
-            <span className="text-xs font-semibold text-chocolate">{label}</span>
+            <div>
+              <div className="text-xs font-bold text-chocolate sm:text-sm">{label}</div>
+              <div className="text-[11px] text-mocha/80">{desc}</div>
+            </div>
           </div>
         ))}
       </section>
 
       {/* Explore Categories */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-bold text-chocolate">Explore Categories</h2>
-          <Link
-            to="/discover"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-amberbrand hover:underline"
-          >
-            View All <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+        <SectionHeading
+          title="Explore Categories"
+          subtitle="Pick a craving to filter kitchens instantly"
+          actionLabel="View All"
+          actionTo="/discover"
+        />
         <div className="no-scrollbar flex gap-3 overflow-x-auto pb-2">
           {data?.categories.map((cat) => {
             const Icon = CATEGORY_ICONS[cat.icon_name] || Utensils;
@@ -214,13 +313,19 @@ export function HomePage() {
                   setActiveCat(cat.slug);
                   navigate(cat.slug === 'all' ? '/discover' : `/discover?category=${cat.slug}`);
                 }}
-                className={`flex min-w-[82px] shrink-0 flex-col items-center gap-2 rounded-2xl border p-3 transition ${
+                className={`flex min-w-[86px] shrink-0 flex-col items-center gap-2 rounded-2xl border p-3.5 shadow-card transition duration-200 active:scale-95 ${
                   active
-                    ? 'border-amberbrand bg-amberbrand text-white shadow-card'
-                    : 'border-softborder bg-cardlight text-chocolate hover:border-amberbrand/60'
+                    ? 'border-amberbrand bg-amberbrand text-white'
+                    : 'border-softborder bg-white text-chocolate hover:-translate-y-0.5 hover:border-amberbrand/60'
                 }`}
               >
-                <Icon className={`h-6 w-6 ${active ? 'text-white' : 'text-amberbrand'}`} />
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                    active ? 'bg-white/20 text-white' : 'bg-cream text-amberbrand'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
                 <span className="whitespace-nowrap text-xs font-semibold">{cat.name}</span>
               </button>
             );
@@ -230,157 +335,180 @@ export function HomePage() {
 
       {/* Top Restaurants Near You */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-bold text-chocolate">Top Restaurants Near You</h2>
-          <Link
-            to="/discover"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-amberbrand hover:underline"
-          >
-            View All <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.top_restaurants.map((r) => {
-            const isFav = favourites.includes(r.id);
-            return (
-              <div
-                key={r.id}
-                className="group relative overflow-hidden rounded-3xl border border-softborder bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-soft"
-              >
-                <Link to={`/restaurant/${r.slug}`} className="block">
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={r.cover_image}
-                      alt={r.name}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-chocolate/90 via-chocolate/35 to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <h3 className="text-lg font-bold leading-tight">{r.name}</h3>
-                      <p className="mt-0.5 text-xs text-champagne">{r.cuisines}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-champagne px-2.5 py-0.5 text-chocolate">
-                          <Star className="h-3.5 w-3.5 fill-amberbrand text-amberbrand" />
-                          {r.rating.toFixed(1)}
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-chocolate/70 px-2.5 py-0.5 text-cream backdrop-blur-sm">
-                          <Clock className="h-3.5 w-3.5" />
-                          {r.delivery_time_min}–{r.delivery_time_max} mins
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-                <button
-                  onClick={() => toggleFavourite(r.id)}
-                  aria-label="Toggle favourite"
-                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-chocolate/50 text-white backdrop-blur-sm transition hover:bg-chocolate"
-                >
-                  <Heart className={`h-4 w-4 ${isFav ? 'fill-amberbrand text-amberbrand' : ''}`} />
-                </button>
-              </div>
-            );
-          })}
+        <SectionHeading
+          title="Top Restaurants Near You"
+          subtitle="Highest-rated kitchens delivering hot right now"
+          actionLabel="View All"
+          actionTo="/discover"
+        />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {data?.top_restaurants.map((r) => (
+            <RestaurantCard
+              key={r.id}
+              restaurant={r}
+              isFavourite={favourites.includes(r.id)}
+              onToggleFavourite={toggleFavourite}
+              variant="overlay"
+            />
+          ))}
         </div>
       </section>
 
-      {/* Promotional Weekend Special Banner */}
+      {/* Recently Ordered (Real Backend Orders when signed in) */}
+      {recentOrders.length > 0 && (
+        <section>
+          <SectionHeading
+            title="Recently Ordered"
+            subtitle="Reorder your past favourites in seconds"
+            actionLabel="All Orders"
+            actionTo="/orders"
+          />
+          <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
+            {recentOrders.map((order) => (
+              <Link
+                key={order.id}
+                to="/orders"
+                className="flex min-w-[270px] shrink-0 items-center gap-3.5 rounded-2xl border border-softborder bg-white p-3.5 shadow-card transition hover:border-amberbrand"
+              >
+                <img
+                  src={optimizeImageUrl(order.restaurant_image, 240)}
+                  alt={order.restaurant_name}
+                  loading="lazy"
+                  className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-bold text-chocolate">
+                    {order.restaurant_name}
+                  </div>
+                  <div className="truncate text-xs text-mocha">
+                    {order.items.map((i) => i.name).join(', ')}
+                  </div>
+                  <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-amberbrand">
+                    <RotateCcw className="h-3 w-3" /> Track / Reorder
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Weekend Special Promotional Banner */}
       {data?.promo_banner && (
-        <section className="overflow-hidden rounded-[28px] border border-softborder bg-gradient-to-r from-[#F9EAD1] via-[#FFF4E2] to-[#F4D9A0]/80 p-6 shadow-soft sm:p-8">
+        <section className="overflow-hidden rounded-[30px] border border-softborder bg-gradient-to-r from-[#F9EAD1] via-[#FFF6E5] to-[#F4D9A0]/85 p-6 shadow-soft sm:p-8 lg:p-10">
           <div className="grid items-center gap-6 md:grid-cols-12">
             <div className="space-y-3 md:col-span-7">
               <span className="inline-block rounded-full bg-chocolate px-3.5 py-1 text-xs font-semibold text-cream">
                 {data.promo_banner.eyebrow}
               </span>
-              <h2 className="font-sans text-3xl font-bold tracking-tight text-chocolate sm:text-4xl">
-                Up to <span className="text-amberbrand">40% Off</span>
+              <h2 className="font-serif text-3xl font-bold tracking-tight text-chocolate sm:text-4xl">
+                {data.promo_banner.title}
               </h2>
-              <p className="text-sm font-medium text-mocha">{data.promo_banner.subtitle}</p>
-              <Link
-                to={data.promo_banner.cta_link}
-                className="inline-flex items-center gap-2 rounded-full bg-chocolate px-6 py-2.5 text-sm font-semibold text-cream transition hover:bg-amberbrand"
-              >
+              <p className="text-sm font-medium text-mocha sm:text-base">
+                {data.promo_banner.subtitle}
+              </p>
+              <Link to={data.promo_banner.cta_link} className="revon-btn-dark mt-1">
                 {data.promo_banner.cta_text}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
             <div className="md:col-span-5">
-              <img
-                src={data.promo_banner.image_url}
-                alt={data.promo_banner.title}
-                className="h-48 w-full rounded-3xl object-cover shadow-card sm:h-56"
-              />
+              <div className="aspect-[16/10] overflow-hidden rounded-[24px] border-4 border-white/80 shadow-card">
+                <img
+                  src={optimizeImageUrl(data.promo_banner.image_url, 900)}
+                  alt={data.promo_banner.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Popular Near You */}
+      {/* Offers & Coupons Strip */}
+      {coupons.length > 0 && (
+        <section>
+          <SectionHeading
+            title="Offers & Coupons"
+            subtitle="Tap any code to copy and apply at checkout"
+            actionLabel="All Offers"
+            actionTo="/offers"
+          />
+          <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
+            {coupons.slice(0, 4).map((c) => (
+              <div
+                key={c.id}
+                className="flex min-w-[260px] shrink-0 flex-col justify-between rounded-[24px] border border-softborder bg-white p-4 shadow-card"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-champagne/70 text-amberbrand">
+                    <TicketPercent className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-chocolate">{c.title}</h3>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-mocha">{c.description}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => copyCoupon(c.code)}
+                  className="mt-4 flex items-center justify-between rounded-xl border border-dashed border-amberbrand/60 bg-cream px-3.5 py-2 text-xs font-bold text-chocolate transition hover:bg-champagne/40"
+                >
+                  <span className="font-mono tracking-wider">{c.code}</span>
+                  <span className="inline-flex items-center gap-1 text-amberbrand">
+                    {copiedCode === c.code ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedCode === c.code ? 'Copied' : 'Copy'}
+                  </span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Popular Dishes */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-bold text-chocolate">Popular Near You</h2>
-          <Link
-            to="/discover"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-amberbrand hover:underline"
-          >
-            Explore All <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+        <SectionHeading
+          title="Popular Dishes Near You"
+          subtitle="Most-ordered plates from our partner kitchens"
+          actionLabel="Explore All"
+          actionTo="/discover"
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data?.popular_items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col overflow-hidden rounded-3xl border border-softborder bg-white shadow-card"
-            >
-              <div className="relative h-36 overflow-hidden">
-                <img
-                  src={item.image_url}
-                  alt={item.name}
-                  className="h-full w-full object-cover"
-                />
-                <span
-                  className={`absolute left-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded border bg-white ${
-                    item.is_veg ? 'border-green-600' : 'border-red-600'
-                  }`}
-                >
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      item.is_veg ? 'bg-green-600' : 'bg-red-600'
-                    }`}
-                  />
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col p-3.5">
-                <h3 className="line-clamp-1 text-sm font-bold text-chocolate">{item.name}</h3>
-                <p className="text-xs text-mocha">{item.restaurant_name}</p>
-                <div className="mt-auto flex items-center justify-between pt-3">
-                  <div>
-                    <span className="text-sm font-bold text-chocolate">
-                      ₹{(item.discount_price ?? item.price).toFixed(0)}
-                    </span>
-                    {item.discount_price && (
-                      <span className="ml-1.5 text-xs text-mocha/60 line-through">
-                        ₹{item.price.toFixed(0)}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    onClick={() => handleAdd(item)}
-                    className="inline-flex items-center gap-1 rounded-full bg-amberbrand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-chocolate"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add
-                  </button>
-                </div>
-              </div>
-            </div>
+            <FoodCard key={item.id} item={item} onAdd={handleAdd} />
           ))}
         </div>
       </section>
 
+      {/* Recommended For You */}
+      {recommended.length > 0 && (
+        <section>
+          <SectionHeading
+            title="Recommended For You"
+            subtitle="Open now with consistently high guest ratings"
+            actionLabel="Browse Menu"
+            actionTo="/discover?sort_by=rating"
+          />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {recommended.map((r) => (
+              <RestaurantCard
+                key={r.id}
+                restaurant={r}
+                isFavourite={favourites.includes(r.id)}
+                onToggleFavourite={toggleFavourite}
+                variant="detailed"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Replace Cart Confirmation Modal */}
       {conflictItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-chocolate/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-softborder bg-cardlight p-6 shadow-soft">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-chocolate/45 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-[28px] border border-softborder bg-cardlight p-6 shadow-soft">
             <h3 className="font-serif text-xl font-bold text-chocolate">Start a new cart?</h3>
             <p className="mt-2 text-sm text-mocha">
               Your cart contains items from another restaurant. Replace it with{' '}
@@ -389,7 +517,7 @@ export function HomePage() {
             <div className="mt-5 flex gap-3">
               <button
                 onClick={() => setConflictItem(null)}
-                className="flex-1 rounded-xl border border-softborder px-4 py-2.5 text-sm font-semibold text-mocha"
+                className="flex-1 rounded-full border border-softborder py-2.5 text-sm font-semibold text-mocha"
               >
                 Cancel
               </button>
@@ -397,8 +525,9 @@ export function HomePage() {
                 onClick={() => {
                   forceReplaceAndAdd(conflictItem, conflictItem.restaurant_name);
                   setConflictItem(null);
+                  showToast('Started a new cart', 'info');
                 }}
-                className="flex-1 rounded-xl bg-amberbrand px-4 py-2.5 text-sm font-semibold text-white"
+                className="flex-1 rounded-full bg-amberbrand py-2.5 text-sm font-semibold text-white"
               >
                 Replace Cart
               </button>
@@ -409,4 +538,3 @@ export function HomePage() {
     </div>
   );
 }
-

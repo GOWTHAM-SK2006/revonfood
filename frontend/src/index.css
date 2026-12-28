@@ -7,10 +7,34 @@
     background-color: #FFF9F0;
     color: #38251D;
     font-family: 'Inter', system-ui, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     margin: 0;
+    background-color: #FFF9F0;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  .revon-input {
+    @apply w-full rounded-2xl border border-softborder bg-cream/70 px-4 py-3 text-sm text-chocolate placeholder:text-mocha/55 outline-none transition focus:border-amberbrand focus:bg-white focus:ring-2 focus:ring-champagne/60;
+  }
+
+  .revon-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-amberbrand px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-chocolate active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .revon-btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-chocolate px-6 py-3 text-sm font-semibold text-cream shadow-card transition hover:bg-amberbrand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .revon-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-softborder bg-white px-5 py-2.5 text-sm font-semibold text-chocolate transition hover:border-amberbrand hover:bg-cream active:scale-[0.98];
   }
 }
 
@@ -21,4 +45,3 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-

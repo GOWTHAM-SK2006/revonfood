@@ -29,14 +29,14 @@ const SAVED_LOCATIONS = [
 
 export function RevonLogo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5 group">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-amberbrand text-white shadow-sm">
+    <Link to="/" className="group flex items-center gap-2.5">
+      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-amberbrand text-white shadow-sm transition group-hover:bg-chocolate">
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
           <path
             d="M12 2C7.8 2 4.5 5.3 4.5 9.4c0 5.3 7.5 12.6 7.5 12.6s7.5-7.3 7.5-12.6C19.5 5.3 16.2 2 12 2Z"
-            fill="#C8792C"
+            fill="currentColor"
             stroke="#FFF9F0"
-            strokeWidth="1.5"
+            strokeWidth="1.4"
           />
           <path
             d="M8.5 10.5h7M9 8.2l1.2 1.8L12 7.5l1.8 2.5L15 8.2"
@@ -48,7 +48,7 @@ export function RevonLogo() {
         </svg>
       </div>
       <div className="leading-none">
-        <div className="font-sans text-xl font-bold tracking-[0.06em] text-chocolate">REVON</div>
+        <div className="font-sans text-xl font-bold tracking-[0.07em] text-chocolate">REVON</div>
         <div className="mt-0.5 text-[10px] font-medium tracking-wide text-mocha/80">
           Food. Delivery. Connected.
         </div>
@@ -133,6 +133,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     );
   };
 
+  // Customer-only navigation (internal staff portals remain hidden from customer UI)
   const navItems = [
     { label: 'Home', to: '/', icon: Home },
     { label: 'Search', to: '/discover', icon: Search },
@@ -141,48 +142,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { label: 'Account', to: '/account', icon: User },
   ];
 
-  const isDashboard = pathname.startsWith('/dashboard');
+  const activeIndex = navItems.findIndex((item) =>
+    item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-cream text-chocolate">
-      <header className="sticky top-0 z-40 border-b border-softborder/80 bg-cream/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-softborder/80 bg-cream/95 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-6 lg:gap-8">
             <RevonLogo />
-            <nav className="hidden items-center gap-1 md:flex">
+            {/* Desktop Customer Navigation */}
+            <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
               {navItems.map((item) => {
                 const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
+                    aria-current={active ? 'page' : undefined}
                     className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                       active
-                        ? 'bg-champagne/60 text-chocolate'
-                        : 'text-mocha hover:bg-champagne/30 hover:text-chocolate'
+                        ? 'bg-champagne/75 font-semibold text-chocolate shadow-sm'
+                        : 'text-mocha hover:bg-champagne/35 hover:text-chocolate'
                     }`}
                   >
                     {item.label}
                   </Link>
                 );
               })}
-              <Link
-                to="/dashboard"
-                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                  isDashboard
-                    ? 'bg-chocolate text-cream'
-                    : 'text-mocha hover:bg-champagne/30 hover:text-chocolate'
-                }`}
-              >
-                Portals
-              </Link>
             </nav>
           </div>
 
-          <div className="relative flex items-center gap-2 sm:gap-3">
+          <div className="relative flex items-center gap-1.5 sm:gap-2.5">
             <button
               onClick={() => setLocOpen(true)}
-              className="flex max-w-[155px] items-center gap-1.5 rounded-full border border-softborder bg-cardlight px-2.5 py-1.5 text-xs font-medium text-chocolate transition hover:border-amberbrand/50 sm:max-w-[220px] sm:px-3.5 sm:text-sm"
+              className="flex max-w-[140px] items-center gap-1.5 rounded-full border border-softborder bg-white px-2.5 py-1.5 text-xs font-medium text-chocolate shadow-sm transition hover:border-amberbrand/60 sm:max-w-[230px] sm:px-3.5 sm:py-2 sm:text-sm"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-amberbrand" />
               <span className="truncate">{deliveryAddress}</span>
@@ -195,7 +191,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 if (!notifOpen) loadNotifications();
               }}
               aria-label="Notifications"
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-softborder bg-cardlight text-mocha transition hover:border-amberbrand/50 hover:text-chocolate"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-softborder bg-white text-mocha shadow-sm transition hover:border-amberbrand/60 hover:text-chocolate sm:h-10 sm:w-10"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
@@ -207,8 +203,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             <button
               onClick={() => navigate('/account')}
-              aria-label="Profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-softborder bg-cardlight text-mocha transition hover:border-amberbrand/50 hover:text-chocolate"
+              aria-label="Account"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-softborder bg-white text-mocha shadow-sm transition hover:border-amberbrand/60 hover:text-chocolate sm:h-10 sm:w-10"
             >
               {user ? (
                 <span className="text-xs font-bold text-amberbrand">
@@ -219,74 +215,99 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </button>
 
-            {/* Real Notifications Dropdown */}
+            {/* Notifications Dropdown */}
             {notifOpen && (
-              <div className="absolute right-0 top-12 z-50 w-80 rounded-3xl border border-softborder bg-white p-4 shadow-soft">
-                <div className="flex items-center justify-between pb-2 border-b border-softborder">
-                  <span className="font-serif text-base font-bold text-chocolate">Notifications</span>
-                  <div className="flex items-center gap-2">
-                    {unreadCount > 0 && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setNotifOpen(false)}
+                  aria-hidden="true"
+                />
+                <div className="absolute right-0 top-12 z-50 w-[min(21rem,calc(100vw-2rem))] rounded-[24px] border border-softborder bg-white p-4 shadow-soft">
+                  <div className="flex items-center justify-between border-b border-softborder pb-2.5">
+                    <span className="font-serif text-base font-bold text-chocolate">
+                      Notifications
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {unreadCount > 0 && (
+                        <button
+                          onClick={markAllRead}
+                          className="text-[11px] font-semibold text-amberbrand hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      )}
                       <button
-                        onClick={markAllRead}
-                        className="text-[11px] font-semibold text-amberbrand hover:underline"
+                        onClick={() => setNotifOpen(false)}
+                        className="rounded-full p-1 text-mocha hover:bg-cream"
                       >
-                        Mark all read
+                        <X className="h-4 w-4" />
                       </button>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 max-h-72 space-y-2 overflow-y-auto">
+                    {!user ? (
+                      <div className="py-6 text-center">
+                        <p className="text-xs text-mocha">Sign in to receive live order updates.</p>
+                        <Link
+                          to="/account"
+                          onClick={() => setNotifOpen(false)}
+                          className="mt-3 inline-block rounded-full bg-amberbrand px-4 py-1.5 text-xs font-semibold text-white"
+                        >
+                          Sign In
+                        </Link>
+                      </div>
+                    ) : notifications.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-mocha">You’re all caught up.</p>
+                    ) : (
+                      notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`rounded-2xl p-3 text-xs transition ${
+                            n.is_read ? 'bg-cream/60 text-mocha' : 'bg-champagne/45 text-chocolate'
+                          }`}
+                        >
+                          <div className="font-bold">{n.title}</div>
+                          <div className="mt-0.5 leading-relaxed">{n.message}</div>
+                        </div>
+                      ))
                     )}
-                    <button onClick={() => setNotifOpen(false)}>
-                      <X className="h-4 w-4 text-mocha" />
-                    </button>
                   </div>
                 </div>
-                <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
-                  {!user ? (
-                    <p className="py-6 text-center text-xs text-mocha">
-                      Sign in to receive live order alerts.
-                    </p>
-                  ) : notifications.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-mocha">No notifications yet.</p>
-                  ) : (
-                    notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        className={`rounded-2xl p-3 text-xs ${
-                          n.is_read ? 'bg-cream/50 text-mocha' : 'bg-champagne/40 text-chocolate'
-                        }`}
-                      >
-                        <div className="font-bold">{n.title}</div>
-                        <div className="mt-0.5">{n.message}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+              </>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 md:pb-12">
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 md:pb-14">
         {children}
       </main>
 
-      {/* Footer with India E-Commerce / DPDP / Grievance Compliance */}
-      <footer className="hidden border-t border-softborder bg-cardlight/70 py-6 md:block">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-mocha">
-          <div>
-            <span className="font-bold text-chocolate">REVON</span> — Food. Delivery. Connected.
+      {/* Customer-focused Footer (India E-Commerce & DPDP compliance) */}
+      <footer className="hidden border-t border-softborder bg-cardlight/90 py-8 md:block">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-mocha lg:px-8">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-bold tracking-wider text-chocolate">REVON</span>
+            <span className="text-softborder">•</span>
+            <span>Food. Delivery. Connected.</span>
           </div>
-          <div className="flex flex-wrap gap-4">
-            <Link to="/legal" className="hover:text-amberbrand">
+          <div className="flex flex-wrap items-center gap-5 font-medium">
+            <Link to="/discover" className="transition hover:text-amberbrand">
+              Restaurants
+            </Link>
+            <Link to="/offers" className="transition hover:text-amberbrand">
+              Offers
+            </Link>
+            <Link to="/legal" className="transition hover:text-amberbrand">
               Terms &amp; Refunds
             </Link>
-            <Link to="/legal" className="hover:text-amberbrand">
-              Privacy (DPDP)
+            <Link to="/legal" className="transition hover:text-amberbrand">
+              Privacy Policy
             </Link>
-            <Link to="/legal" className="hover:text-amberbrand">
+            <Link to="/legal" className="transition hover:text-amberbrand">
               Grievance Officer
-            </Link>
-            <Link to="/dashboard" className="hover:text-amberbrand">
-              Partner Portals
             </Link>
           </div>
         </div>
@@ -294,20 +315,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Floating Cart Bar */}
       {totalCount > 0 && pathname !== '/cart' && (
-        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6">
+        <div className="fixed bottom-[calc(5.6rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6">
           <Link
             to="/cart"
-            className="flex items-center justify-between rounded-2xl bg-chocolate px-5 py-3.5 text-cream shadow-soft transition hover:bg-mocha"
+            className="flex items-center justify-between rounded-full bg-chocolate px-5 py-3 text-cream shadow-pill transition hover:bg-mocha active:scale-[0.98]"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amberbrand text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amberbrand text-white shadow-sm">
                 <ShoppingBag className="h-4 w-4" />
               </div>
-              <div>
+              <div className="leading-tight">
                 <div className="text-sm font-semibold">
                   {totalCount} {totalCount === 1 ? 'item' : 'items'} in cart
                 </div>
-                <div className="text-xs text-champagne">₹{subtotal.toFixed(0)} + fees &amp; GST</div>
+                <div className="text-[11px] text-champagne">₹{subtotal.toFixed(0)} + fees &amp; GST</div>
               </div>
             </div>
             <span className="text-sm font-semibold text-champagne">View Cart →</span>
@@ -316,77 +337,75 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Floating Pill Mobile Bottom Navigation */}
-      {(() => {
-        const activeIndex = navItems.findIndex((item) =>
-          item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
-        );
-        return (
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 md:hidden">
-            <nav
-              aria-label="Primary mobile navigation"
-              className="pointer-events-auto mx-auto max-w-[440px] rounded-full border border-softborder/90 bg-cardlight/95 p-1.5 shadow-[0_14px_34px_-10px_rgba(56,37,29,0.22),0_4px_12px_-4px_rgba(91,70,50,0.12)] backdrop-blur-xl"
-            >
-              <div className="relative flex items-center">
-                {/* Sliding Active Pill Highlight */}
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-0 left-0 rounded-full border border-amberbrand/20 bg-champagne/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    activeIndex >= 0 ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 md:hidden">
+        <nav
+          aria-label="Primary mobile navigation"
+          className="pointer-events-auto mx-auto max-w-[440px] rounded-full border border-softborder/95 bg-cardlight/95 p-1.5 shadow-pill backdrop-blur-xl"
+        >
+          <div className="relative flex items-center">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-0 left-0 rounded-full border border-amberbrand/20 bg-champagne/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                activeIndex >= 0 ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
+              }`}
+              style={{
+                width: `${100 / navItems.length}%`,
+                transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+              }}
+            />
+
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative z-10 flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] leading-none transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amberbrand/60 ${
+                    active
+                      ? 'font-semibold text-amberbrand'
+                      : 'font-medium text-mocha/85 hover:text-chocolate'
                   }`}
-                  style={{
-                    width: `${100 / navItems.length}%`,
-                    transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
-                  }}
-                />
-
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      aria-current={active ? 'page' : undefined}
-                      className={`relative z-10 flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] leading-none transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amberbrand/60 ${
-                        active
-                          ? 'font-semibold text-amberbrand'
-                          : 'font-medium text-mocha/85 hover:text-chocolate'
-                      }`}
-                    >
-                      <Icon
-                        className={`h-[21px] w-[21px] transition-transform duration-200 ${
-                          active ? '-translate-y-[1px] scale-105 fill-amberbrand/20' : ''
-                        }`}
-                        strokeWidth={active ? 2.3 : 1.75}
-                      />
-                      <span className="tracking-[0.01em]">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </nav>
+                >
+                  <Icon
+                    className={`h-[21px] w-[21px] transition-transform duration-200 ${
+                      active ? '-translate-y-[1px] scale-105 fill-amberbrand/20' : ''
+                    }`}
+                    strokeWidth={active ? 2.3 : 1.75}
+                  />
+                  <span className="tracking-[0.01em]">{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
-        );
-      })()}
+        </nav>
+      </div>
 
-      {/* Location Modal */}
+      {/* Location Selector Modal */}
       {locOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-chocolate/40 p-4 backdrop-blur-sm sm:items-center">
-          <div className="w-full max-w-md rounded-3xl border border-softborder bg-cardlight p-6 shadow-soft">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-chocolate/45 p-4 backdrop-blur-sm sm:items-center"
+          onClick={() => setLocOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[28px] border border-softborder bg-cardlight p-6 shadow-soft"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="font-serif text-xl font-semibold text-chocolate">
+              <h3 className="font-serif text-xl font-bold text-chocolate">
                 Select Delivery Location
               </h3>
               <button
                 onClick={() => setLocOpen(false)}
-                className="rounded-full p-1.5 text-mocha hover:bg-champagne/40"
+                className="rounded-full p-1.5 text-mocha transition hover:bg-champagne/40"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <button
               onClick={detectLocation}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-amberbrand bg-champagne/30 py-2.5 text-xs font-bold text-amberbrand hover:bg-champagne/60"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-amberbrand/60 bg-champagne/35 py-2.5 text-xs font-bold text-amberbrand transition hover:bg-champagne/65"
             >
               <Crosshair className="h-4 w-4" /> Detect Current GPS Location
             </button>
@@ -394,8 +413,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <input
                 value={customLoc}
                 onChange={(e) => setCustomLoc(e.target.value)}
-                placeholder="Search area or enter full address..."
-                className="flex-1 rounded-xl border border-softborder bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-amberbrand"
+                placeholder="Enter area, street, or pincode..."
+                className="revon-input py-2.5"
               />
               <button
                 onClick={() => {
@@ -405,7 +424,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     setLocOpen(false);
                   }
                 }}
-                className="rounded-xl bg-amberbrand px-4 py-2.5 text-sm font-semibold text-white hover:bg-mocha"
+                className="shrink-0 rounded-2xl bg-amberbrand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-chocolate"
               >
                 Save
               </button>
@@ -425,7 +444,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       );
                       setLocOpen(false);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl border border-softborder bg-white px-3.5 py-2 text-left text-xs hover:border-amberbrand"
+                    className="flex w-full items-center gap-2.5 rounded-2xl border border-softborder bg-white px-3.5 py-2.5 text-left text-xs transition hover:border-amberbrand"
                   >
                     <MapPin className="h-4 w-4 shrink-0 text-amberbrand" />
                     <div className="truncate">
@@ -447,9 +466,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     setDeliveryAddress(loc.label, { lat: loc.lat, lng: loc.lng });
                     setLocOpen(false);
                   }}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition ${
+                  className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-sm transition ${
                     deliveryAddress === loc.label
-                      ? 'border-amberbrand bg-champagne/40 font-semibold text-chocolate'
+                      ? 'border-amberbrand bg-champagne/45 font-semibold text-chocolate'
                       : 'border-softborder bg-cream/60 text-mocha hover:border-amberbrand/50'
                   }`}
                 >

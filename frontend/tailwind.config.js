@@ -17,11 +17,20 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 8px 30px -12px rgba(91, 70, 50, 0.14)',
-        card: '0 4px 18px -6px rgba(56, 37, 29, 0.10)',
+        soft: '0 12px 36px -14px rgba(56, 37, 29, 0.16), 0 4px 12px -6px rgba(91, 70, 50, 0.08)',
+        card: '0 6px 22px -10px rgba(56, 37, 29, 0.12), 0 1px 3px rgba(56, 37, 29, 0.04)',
+        pill: '0 16px 38px -12px rgba(56, 37, 29, 0.24), 0 4px 14px -4px rgba(91, 70, 50, 0.12)',
+      },
+      keyframes: {
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        'fade-up': 'fadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },
   plugins: [],
 };
-
