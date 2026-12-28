@@ -265,7 +265,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-4 sm:px-6 md:pb-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 md:pb-12">
         {children}
       </main>
 
@@ -294,7 +294,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Floating Cart Bar */}
       {totalCount > 0 && pathname !== '/cart' && (
-        <div className="fixed bottom-20 left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6">
+        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6">
           <Link
             to="/cart"
             className="flex items-center justify-between rounded-2xl bg-chocolate px-5 py-3.5 text-cream shadow-soft transition hover:bg-mocha"
@@ -315,27 +315,59 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-softborder bg-cardlight/95 backdrop-blur-md md:hidden">
-        <div className="mx-auto flex max-w-lg items-center justify-around px-2 py-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex min-w-[56px] flex-col items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-medium transition ${
-                  active ? 'text-amberbrand' : 'text-mocha'
-                }`}
-              >
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Floating Pill Mobile Bottom Navigation */}
+      {(() => {
+        const activeIndex = navItems.findIndex((item) =>
+          item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
+        );
+        return (
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 md:hidden">
+            <nav
+              aria-label="Primary mobile navigation"
+              className="pointer-events-auto mx-auto max-w-[440px] rounded-full border border-softborder/90 bg-cardlight/95 p-1.5 shadow-[0_14px_34px_-10px_rgba(56,37,29,0.22),0_4px_12px_-4px_rgba(91,70,50,0.12)] backdrop-blur-xl"
+            >
+              <div className="relative flex items-center">
+                {/* Sliding Active Pill Highlight */}
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-0 rounded-full border border-amberbrand/20 bg-champagne/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    activeIndex >= 0 ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+                  }`}
+                  style={{
+                    width: `${100 / navItems.length}%`,
+                    transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+                  }}
+                />
+
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      aria-current={active ? 'page' : undefined}
+                      className={`relative z-10 flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] leading-none transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amberbrand/60 ${
+                        active
+                          ? 'font-semibold text-amberbrand'
+                          : 'font-medium text-mocha/85 hover:text-chocolate'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-[21px] w-[21px] transition-transform duration-200 ${
+                          active ? '-translate-y-[1px] scale-105 fill-amberbrand/20' : ''
+                        }`}
+                        strokeWidth={active ? 2.3 : 1.75}
+                      />
+                      <span className="tracking-[0.01em]">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+          </div>
+        );
+      })()}
 
       {/* Location Modal */}
       {locOpen && (
