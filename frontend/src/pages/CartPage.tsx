@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { itemUnitPrice, useCart } from '../context/CartContext';
+import { formatSavedAddress, sanitizeDisplayAddress } from '../lib/location';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
@@ -290,12 +291,12 @@ export function CartPage() {
             </Link>
           </div>
           <p className="rounded-2xl border border-amberbrand/40 bg-champagne/25 px-4 py-2.5 text-xs font-semibold text-chocolate">
-            {deliveryAddress}
+            {sanitizeDisplayAddress(deliveryAddress)}
           </p>
           {savedAddresses.length > 0 && (
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {savedAddresses.map((addr) => {
-                const formatted = `${addr.line1}, ${addr.area}, ${addr.city} - ${addr.pincode}`;
+                const formatted = formatSavedAddress(addr);
                 const active = deliveryAddress === formatted;
                 return (
                   <button
@@ -304,7 +305,9 @@ export function CartPage() {
                     onClick={() =>
                       setDeliveryAddress(
                         formatted,
-                        addr.lat && addr.lng ? { lat: addr.lat, lng: addr.lng } : null
+                        addr.lat != null && addr.lng != null ? { lat: addr.lat, lng: addr.lng } : null,
+                        addr.label,
+                        addr.id
                       )
                     }
                     className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${

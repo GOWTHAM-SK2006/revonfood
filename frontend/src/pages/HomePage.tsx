@@ -132,16 +132,16 @@ function SectionTitleRow({
   accent?: boolean;
 }) {
   return (
-    <div className="mb-2.5 flex items-end justify-between gap-2 sm:mb-3.5">
+    <div className="mb-3 flex items-end justify-between gap-2 sm:mb-4">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <h2 className="text-[17px] font-black leading-tight tracking-[-0.02em] text-chocolate sm:text-[22px]">
+          <h2 className="text-[20px] font-black leading-tight tracking-[-0.025em] text-chocolate sm:text-[24px]">
             {title}
           </h2>
-          {accent && <SparkAccent className="-mt-2 h-4 w-4 sm:h-5 sm:w-5" />}
+          {accent && <SparkAccent className="-mt-2.5 h-5 w-5 sm:h-6 sm:w-6" />}
         </div>
         {subtitle && (
-          <p className="mt-0.5 truncate text-[11px] font-medium text-sectext sm:text-xs">
+          <p className="mt-0.5 truncate text-[12px] font-medium text-sectext sm:text-[13px]">
             {subtitle}
           </p>
         )}
@@ -149,9 +149,9 @@ function SectionTitleRow({
       {actionTo && (
         <Link
           to={actionTo}
-          className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-extrabold text-[#C99600] transition hover:text-chocolate sm:gap-1 sm:text-sm"
+          className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-extrabold text-[#C99600] transition hover:text-chocolate sm:text-sm"
         >
-          {actionLabel} <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
+          {actionLabel} <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.6} />
         </Link>
       )}
     </div>
@@ -179,12 +179,12 @@ function ReferenceRestaurantCard({
 
   return (
     <div
-      className={`group relative flex flex-col overflow-hidden rounded-[18px] border border-revborder/90 bg-white shadow-[0_6px_18px_-8px_rgba(56,37,29,0.16)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-soft ${
-        compact ? 'w-[164px] shrink-0 snap-start sm:w-auto' : 'h-full'
+      className={`group relative flex flex-col overflow-hidden rounded-[20px] border border-revborder/90 bg-white shadow-[0_8px_22px_-10px_rgba(56,37,29,0.18)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-soft ${
+        compact ? 'w-[186px] shrink-0 snap-start sm:w-auto' : 'h-full'
       }`}
     >
       <Link to={`/restaurant/${restaurant.slug}`} className="flex flex-1 flex-col">
-        <div className="relative aspect-[16/11] w-full overflow-hidden bg-lightyellow/35 sm:aspect-[4/3]">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-lightyellow/35">
           <img
             {...imgProps}
             alt={restaurant.name}
@@ -193,7 +193,7 @@ function ReferenceRestaurantCard({
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
           />
           {restaurant.offer_text && restaurant.is_open && (
-            <span className="absolute left-2 top-2 max-w-[72%] truncate rounded-md bg-brandyellow px-1.5 py-[2px] text-[9.5px] font-black uppercase tracking-tight text-chocolate shadow-sm sm:px-2 sm:py-0.5 sm:text-[10px]">
+            <span className="absolute left-2.5 top-2.5 max-w-[74%] truncate rounded-md bg-brandyellow px-2 py-[3px] text-[10px] font-black uppercase tracking-tight text-chocolate shadow-sm">
               {restaurant.offer_text}
             </span>
           )}
@@ -206,35 +206,34 @@ function ReferenceRestaurantCard({
           )}
         </div>
 
-        <div className="flex flex-1 flex-col p-2.5 sm:p-3">
+        <div className="flex flex-1 flex-col p-3">
           {/* Rating + Review Count + ETA Row */}
-          <div className="flex items-center gap-1 text-[10px] tabular-nums text-sectext sm:gap-1.5 sm:text-[11px]">
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-successgreen px-1.5 py-[1.5px] text-[9.5px] font-bold text-white sm:text-[10px]">
+          <div className="flex items-center gap-1.5 text-[10.5px] tabular-nums text-sectext sm:text-[11px]">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-successgreen px-1.5 py-[2px] text-[10px] font-bold text-white">
               <Star className="h-2.5 w-2.5 fill-white text-white" />
               {restaurant.rating.toFixed(1)}
             </span>
-            <span className="shrink-0 text-[9.5px] font-medium text-sectext/85 sm:text-[10.5px]">
+            <span className="shrink-0 text-[10px] font-semibold text-sectext/85">
               ({formatCount(restaurant.review_count)})
             </span>
-            <span className="hidden text-revborder sm:inline">|</span>
-            <span className="ml-auto inline-flex min-w-0 items-center gap-0.5 truncate text-[9.5px] font-semibold text-chocolate/75 sm:ml-0 sm:text-[10.5px]">
-              <Clock className="h-2.5 w-2.5 shrink-0 text-sectext/70 sm:h-3 sm:w-3" />
-              {restaurant.delivery_time_min}–{restaurant.delivery_time_max}m
+            <span className="ml-auto inline-flex min-w-0 items-center gap-0.5 truncate text-[10px] font-semibold text-chocolate/80">
+              <Clock className="h-3 w-3 shrink-0 text-sectext/75" />
+              {restaurant.delivery_time_min}–{restaurant.delivery_time_max} min
             </span>
           </div>
 
-          <div className="mt-1 flex items-center gap-1">
-            <h3 className="truncate text-[12.5px] font-extrabold leading-tight text-chocolate sm:text-[14px]">
+          <div className="mt-1.5 flex items-center gap-1">
+            <h3 className="truncate text-[14px] font-black leading-tight text-chocolate sm:text-[15px]">
               {restaurant.name}
             </h3>
             {restaurant.is_veg_only && <VegBadge isVeg size="sm" />}
           </div>
-          <p className="mt-[1px] truncate text-[10px] font-medium text-sectext sm:text-[11px]">
+          <p className="mt-0.5 truncate text-[11px] font-medium text-sectext sm:text-xs">
             {restaurant.cuisines}
           </p>
 
-          <div className="mt-auto flex items-center gap-1 pt-1.5 text-[10.5px] font-bold sm:gap-1.5 sm:pt-2 sm:text-[11.5px]">
-            <Bike className="h-3.5 w-3.5 shrink-0 text-[#D99100]" strokeWidth={2.4} />
+          <div className="mt-auto flex items-center gap-1.5 pt-2 text-[11.5px] font-extrabold sm:text-xs">
+            <Bike className="h-4 w-4 shrink-0 text-[#E09B00]" strokeWidth={2.4} />
             {isFree ? (
               <span className="text-successgreen">Free Delivery</span>
             ) : (
@@ -247,9 +246,9 @@ function ReferenceRestaurantCard({
       <button
         onClick={() => onFav(restaurant.id)}
         aria-label={isFav ? 'Remove favourite' : 'Save favourite'}
-        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-chocolate/50 text-white backdrop-blur-sm transition hover:bg-chocolate/75 active:scale-90 sm:h-8 sm:w-8"
+        className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-chocolate/50 text-white backdrop-blur-sm transition hover:bg-chocolate/75 active:scale-90"
       >
-        <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isFav ? 'fill-red-500 text-red-500' : ''}`} />
+        <Heart className={`h-4 w-4 ${isFav ? 'fill-red-500 text-red-500' : ''}`} />
       </button>
     </div>
   );
@@ -367,7 +366,14 @@ function HeroSlideImage({
 export function HomePage() {
   const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
-  const { favourites, toggleFavourite, addItem, forceReplaceAndAdd, deliveryCoords } = useCart();
+  const {
+    favourites,
+    toggleFavourite,
+    addItem,
+    forceReplaceAndAdd,
+    deliveryCoords,
+    deliveryAddress,
+  } = useCart();
   const { showToast } = useToast();
 
   const [data, setData] = useState<HomeData | null>(null);
@@ -417,7 +423,7 @@ export function HomePage() {
 
   useEffect(() => {
     loadAll();
-  }, [deliveryCoords]);
+  }, [deliveryCoords?.lat, deliveryCoords?.lng, deliveryAddress]);
 
   useEffect(() => {
     if (!user) {
@@ -619,14 +625,14 @@ export function HomePage() {
 
       {/* Unified Rounded Search Bar + Voice Mic + VEG Mode Toggle */}
       <section>
-        <div className="flex h-[46px] items-center rounded-full border border-revborder/90 bg-white pl-3.5 pr-2.5 shadow-[0_6px_20px_-8px_rgba(56,37,29,0.16)] transition focus-within:border-brandyellow focus-within:ring-2 focus-within:ring-lightyellow sm:h-[52px] sm:pl-4 sm:pr-3.5">
-          <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-            <Search className="h-[19px] w-[19px] shrink-0 text-[#E5B200] sm:h-5 sm:w-5" strokeWidth={2.7} />
+        <div className="flex h-[52px] items-center rounded-full border border-revborder/90 bg-white pl-4 pr-3 shadow-[0_6px_22px_-8px_rgba(56,37,29,0.18)] transition focus-within:border-brandyellow focus-within:ring-2 focus-within:ring-lightyellow sm:h-[56px]">
+          <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Search className="h-[21px] w-[21px] shrink-0 text-[#E5B200]" strokeWidth={2.7} />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={SEARCH_SUGGESTIONS[placeholderIdx]}
-              className="w-full min-w-0 bg-transparent text-[13px] font-medium text-chocolate placeholder:text-sectext/75 outline-none sm:text-sm"
+              className="w-full min-w-0 bg-transparent text-[14px] font-medium text-chocolate placeholder:text-sectext/75 outline-none sm:text-[15px]"
             />
             {searchQuery && (
               <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
@@ -638,36 +644,34 @@ export function HomePage() {
                 type="button"
                 onClick={startVoiceSearch}
                 aria-label="Voice search"
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition ${
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
                   listening
                     ? 'bg-brandyellow text-chocolate'
                     : 'text-[#E5B200] hover:bg-lightyellow/60'
                 }`}
               >
-                <Mic className="h-[18px] w-[18px]" strokeWidth={2.5} />
+                <Mic className="h-[19px] w-[19px]" strokeWidth={2.5} />
               </button>
             )}
           </form>
 
-          <span aria-hidden="true" className="mx-2 h-6 w-px shrink-0 bg-revborder sm:mx-3" />
+          <span aria-hidden="true" className="mx-2.5 h-6 w-px shrink-0 bg-revborder sm:mx-3" />
 
           <button
             type="button"
             onClick={toggleVegMode}
             aria-pressed={vegMode}
-            className="flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-0.5 pr-0.5 transition active:scale-95 sm:gap-2"
+            className="flex shrink-0 items-center gap-2 rounded-full py-1 pl-0.5 pr-0.5 transition active:scale-95"
           >
-            <span className="text-[11px] font-black tracking-wide text-chocolate sm:text-xs">
-              VEG
-            </span>
+            <span className="text-[12px] font-black tracking-wide text-chocolate">VEG</span>
             <span
-              className={`relative inline-flex h-[19px] w-[34px] items-center rounded-full transition-colors duration-200 sm:h-[21px] sm:w-[38px] ${
-                vegMode ? 'bg-successgreen' : 'bg-[#D5CCC0]'
+              className={`relative inline-flex h-[22px] w-[40px] items-center rounded-full transition-colors duration-200 ${
+                vegMode ? 'bg-successgreen' : 'bg-[#CFC6BA]'
               }`}
             >
               <span
-                className={`inline-block h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform duration-200 sm:h-[16px] sm:w-[16px] ${
-                  vegMode ? 'translate-x-[17px] sm:translate-x-[19px]' : 'translate-x-[2.5px]'
+                className={`inline-block h-[16px] w-[16px] rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                  vegMode ? 'translate-x-[21px]' : 'translate-x-[3px]'
                 }`}
               />
             </span>
@@ -683,7 +687,7 @@ export function HomePage() {
             onMouseLeave={() => setPaused(false)}
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
-            className="relative h-[190px] w-full overflow-hidden rounded-[22px] bg-[#241108] text-white shadow-[0_14px_30px_-14px_rgba(38,19,10,0.5)] sm:h-[250px] sm:rounded-[26px] lg:h-[296px]"
+            className="relative h-[214px] w-full overflow-hidden rounded-[24px] bg-[#241108] text-white shadow-[0_14px_32px_-14px_rgba(38,19,10,0.5)] sm:h-[268px] sm:rounded-[28px] lg:h-[308px]"
           >
             {/* Full-bleed Studio Photography */}
             {banners.map((b, idx) => (
@@ -700,16 +704,16 @@ export function HomePage() {
             {highestOfferPct && (
               <div
                 style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%)' }}
-                className="absolute right-3 top-0 z-20 flex w-[50px] flex-col items-center bg-brandyellow pb-3.5 pt-2 text-center leading-none text-chocolate shadow-md sm:right-6 sm:w-[66px] sm:pb-4 sm:pt-2.5"
+                className="absolute right-3.5 top-0 z-20 flex w-[56px] flex-col items-center bg-brandyellow pb-4 pt-2.5 text-center leading-none text-chocolate shadow-md sm:right-6 sm:w-[70px] sm:pb-5 sm:pt-3"
               >
-                <span className="text-[7.5px] font-black uppercase tracking-wider sm:text-[9px]">
+                <span className="text-[8px] font-black uppercase tracking-wider sm:text-[9.5px]">
                   UP TO
                 </span>
-                <span className="mt-0.5 text-[18px] font-black tracking-tight sm:text-[24px]">
+                <span className="mt-0.5 text-[20px] font-black tracking-tight sm:text-[26px]">
                   {highestOfferPct}
-                  <sup className="text-[9px] font-black sm:text-[11px]">%</sup>
+                  <sup className="text-[10px] font-black sm:text-[12px]">%</sup>
                 </span>
-                <span className="text-[8px] font-black uppercase tracking-wide sm:text-[10px]">
+                <span className="text-[8.5px] font-black uppercase tracking-wide sm:text-[10.5px]">
                   OFF
                 </span>
               </div>
@@ -718,27 +722,27 @@ export function HomePage() {
             {/* Left Promotional Copy */}
             <div
               key={`copy-${banner.id}`}
-              className="animate-page-enter relative z-10 flex h-full w-[62%] flex-col justify-center px-4 py-3 sm:w-[54%] sm:px-8 lg:px-11"
+              className="animate-page-enter relative z-10 flex h-full w-[64%] flex-col justify-center px-4 py-3 sm:w-[54%] sm:px-8 lg:px-12"
             >
               <div className="flex items-center gap-2">
-                <span className="inline-block w-fit rounded-full bg-brandyellow px-2.5 py-[3px] text-[9.5px] font-extrabold text-chocolate shadow-sm sm:px-3 sm:py-1 sm:text-[11px]">
+                <span className="inline-block w-fit rounded-full bg-brandyellow px-3 py-1 text-[10px] font-black text-chocolate shadow-sm sm:px-3.5 sm:text-[11.5px]">
                   REVON Exclusive
                 </span>
-                <SparkAccent className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                <SparkAccent className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
 
-              <h1 className="mt-1.5 font-sans text-[23px] font-black leading-[1.03] tracking-[-0.03em] text-white sm:mt-2.5 sm:text-[38px] lg:text-[46px]">
+              <h1 className="mt-2 font-sans text-[28px] font-black italic leading-[1.02] tracking-[-0.03em] text-white sm:mt-2.5 sm:text-[42px] lg:text-[50px]">
                 {banner.title}
               </h1>
 
-              <p className="mt-1.5 line-clamp-2 max-w-[205px] text-[10.5px] font-medium leading-[1.3] text-white/90 sm:mt-2 sm:max-w-sm sm:text-[13.5px]">
+              <p className="mt-2 line-clamp-2 max-w-[225px] text-[11.5px] font-medium leading-[1.32] text-white/90 sm:max-w-sm sm:text-[14px]">
                 {banner.subtitle}
               </p>
 
-              <div className="mt-2.5 sm:mt-4">
+              <div className="mt-3 sm:mt-4">
                 <Link
                   to={banner.cta_link}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brandyellow px-3.5 py-1.5 text-[11px] font-black text-chocolate shadow-yellowglow transition hover:bg-white active:scale-95 sm:px-6 sm:py-2.5 sm:text-[13px]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brandyellow px-4 py-2 text-[12px] font-black text-chocolate shadow-yellowglow transition hover:bg-white active:scale-95 sm:px-6 sm:py-2.5 sm:text-[13.5px]"
                 >
                   {banner.cta_text} <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.8} />
                 </Link>
@@ -748,14 +752,14 @@ export function HomePage() {
 
           {/* Pagination Dots Placed BELOW Hero Banner */}
           {banners.length > 1 && (
-            <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:mt-3">
+            <div className="mt-3 flex items-center justify-center gap-1.5">
               {banners.map((b, i) => (
                 <button
                   key={b.id}
                   onClick={() => setActiveSlide(i)}
                   aria-label={`Banner slide ${i + 1}`}
-                  className={`relative h-[5px] overflow-hidden rounded-full transition-all duration-300 sm:h-1.5 ${
-                    i === activeSlide ? 'w-5 bg-[#E6D9BE] sm:w-7' : 'w-[5px] bg-[#E6D9BE] sm:w-1.5'
+                  className={`relative h-[6px] overflow-hidden rounded-full transition-all duration-300 ${
+                    i === activeSlide ? 'w-6 bg-[#E6D9BE] sm:w-7' : 'w-[6px] bg-[#E6D9BE]'
                   }`}
                 >
                   {i === activeSlide && (
@@ -773,9 +777,9 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Food Categories (Clean White Studio Cutout Thumbnails + Solid Yellow All) */}
-      <section className="space-y-3">
-        <div className="no-scrollbar -mx-3 flex gap-2.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:gap-4 sm:px-0">
+      {/* Food Categories (Larger Clean White Studio Cutout Thumbnails + Solid Yellow All) */}
+      <section className="space-y-3.5">
+        <div className="no-scrollbar -mx-3.5 flex gap-3 overflow-x-auto px-3.5 pb-0.5 sm:mx-0 sm:gap-4 sm:px-0">
           {(data?.categories || []).map((cat) => {
             const active = activeCat === cat.slug;
             const isAll = cat.slug === 'all';
@@ -783,35 +787,35 @@ export function HomePage() {
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.slug)}
-                className="group flex w-[56px] shrink-0 flex-col items-center gap-1 transition active:scale-95 sm:w-[70px]"
+                className="group flex w-[64px] shrink-0 flex-col items-center gap-1.5 transition active:scale-95 sm:w-[74px]"
               >
                 <div
-                  className={`flex h-[56px] w-[56px] items-center justify-center overflow-hidden rounded-[15px] transition-all sm:h-[68px] sm:w-[68px] sm:rounded-[18px] ${
+                  className={`flex h-[64px] w-[64px] items-center justify-center overflow-hidden rounded-[18px] transition-all sm:h-[72px] sm:w-[72px] sm:rounded-[20px] ${
                     isAll
                       ? active
-                        ? 'bg-brandyellow text-chocolate shadow-[0_6px_14px_-6px_rgba(253,209,3,0.9)]'
+                        ? 'bg-brandyellow text-chocolate shadow-[0_6px_16px_-6px_rgba(253,209,3,0.9)]'
                         : 'border border-revborder bg-lightyellow text-chocolate shadow-sm'
                       : active
-                      ? 'border-2 border-brandyellow bg-white p-0.5 shadow-[0_6px_14px_-6px_rgba(253,209,3,0.7)]'
-                      : 'border border-revborder/80 bg-white p-0.5 shadow-[0_4px_12px_-6px_rgba(56,37,29,0.14)] group-hover:border-brandyellow'
+                      ? 'border-2 border-brandyellow bg-white p-0.5 shadow-[0_6px_16px_-6px_rgba(253,209,3,0.75)]'
+                      : 'border border-revborder/80 bg-white p-0.5 shadow-[0_5px_14px_-6px_rgba(56,37,29,0.16)] group-hover:border-brandyellow'
                   }`}
                 >
                   {isAll ? (
-                    <LayoutGrid className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
+                    <LayoutGrid className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={2.2} />
                   ) : (
                     <CategoryThumbnail slug={cat.slug} name={cat.name} />
                   )}
                 </div>
                 <span
-                  className={`line-clamp-2 text-center text-[10px] leading-[1.15] sm:text-[11px] ${
-                    active ? 'font-black text-chocolate' : 'font-semibold text-chocolate/80'
+                  className={`line-clamp-2 text-center text-[11px] leading-[1.15] sm:text-[12px] ${
+                    active ? 'font-black text-chocolate' : 'font-bold text-chocolate/80'
                   }`}
                 >
                   {cat.name}
                 </span>
                 <span
-                  className={`h-[3px] rounded-full transition-all duration-200 ${
-                    active ? 'w-7 bg-brandyellow' : 'w-0 bg-transparent'
+                  className={`h-[3.5px] rounded-full transition-all duration-200 ${
+                    active ? 'w-8 bg-brandyellow' : 'w-0 bg-transparent'
                   }`}
                 />
               </button>
@@ -819,17 +823,17 @@ export function HomePage() {
           })}
         </div>
 
-        {/* Quick Filter Chips (White Pills + Vivid Yellow Icons) */}
-        <div className="no-scrollbar -mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
+        {/* Quick Filter Chips (Larger White Pills + Vivid Yellow Icons) */}
+        <div className="no-scrollbar -mx-3.5 flex items-center gap-2.5 overflow-x-auto px-3.5 pb-0.5 sm:mx-0 sm:px-0">
           <button
             onClick={() => setFilterOpen(true)}
-            className={`inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold shadow-[0_3px_10px_-5px_rgba(56,37,29,0.18)] transition sm:h-[36px] sm:px-3.5 sm:text-xs ${
+            className={`inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-bold shadow-[0_4px_12px_-5px_rgba(56,37,29,0.18)] transition sm:h-[38px] sm:px-4 ${
               activeChips.length > 0 || activeCat !== 'all'
                 ? 'border-brandyellow bg-brandyellow text-chocolate'
                 : 'border-revborder/90 bg-white text-chocolate hover:border-brandyellow'
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-chocolate" strokeWidth={2.4} />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-chocolate" strokeWidth={2.5} />
             Filters
           </button>
 
@@ -839,14 +843,14 @@ export function HomePage() {
               <button
                 key={id}
                 onClick={() => (id === 'pure_veg' ? toggleVegMode() : toggleChip(id))}
-                className={`inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold shadow-[0_3px_10px_-5px_rgba(56,37,29,0.16)] transition active:scale-95 sm:h-[36px] sm:px-3.5 sm:text-xs ${
+                className={`inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-bold shadow-[0_4px_12px_-5px_rgba(56,37,29,0.16)] transition active:scale-95 sm:h-[38px] sm:px-4 ${
                   active
                     ? 'border-brandyellow bg-brandyellow text-chocolate'
                     : 'border-revborder/90 bg-white text-chocolate hover:border-brandyellow'
                 }`}
               >
                 <Icon
-                  className={`h-3.5 w-3.5 ${active ? 'text-chocolate' : fillClass}`}
+                  className={`h-4 w-4 ${active ? 'text-chocolate' : fillClass}`}
                   strokeWidth={2.3}
                 />
                 {label}
@@ -858,7 +862,7 @@ export function HomePage() {
 
       {/* Four-Column Light Yellow Benefits Strip */}
       <Reveal>
-        <section className="grid grid-cols-4 divide-x divide-[#EBDC9B] overflow-hidden rounded-[18px] border border-[#F5E49C] bg-gradient-to-r from-[#FFF9DC] via-[#FFF4C2] to-[#FFF9DC] shadow-[0_4px_14px_-8px_rgba(56,37,29,0.12)] sm:rounded-[22px]">
+        <section className="grid grid-cols-4 divide-x divide-[#EBD994] overflow-hidden rounded-[20px] border border-[#F5E49C] bg-gradient-to-r from-[#FFF8D6] via-[#FFF3BF] to-[#FFF8D6] shadow-[0_6px_16px_-8px_rgba(56,37,29,0.14)] sm:rounded-[22px]">
           {[
             { icon: Bike, title: 'Fast Delivery', sub: 'Fresh & hot', to: '/discover?sort_by=fastest' },
             {
@@ -873,13 +877,13 @@ export function HomePage() {
             <Link
               key={title}
               to={to}
-              className="flex flex-col items-center gap-0.5 px-1.5 py-2.5 text-center transition hover:bg-lightyellow/75 sm:gap-1 sm:px-3 sm:py-3.5"
+              className="flex flex-col items-center gap-1 px-1.5 py-3 text-center transition hover:bg-lightyellow/75 sm:px-3 sm:py-4"
             >
-              <Icon className="h-5 w-5 text-[#E09B00] sm:h-6 sm:w-6" strokeWidth={2.3} />
-              <div className="mt-0.5 text-[9.5px] font-black leading-tight text-chocolate sm:text-xs">
+              <Icon className="h-6 w-6 text-[#D99100]" strokeWidth={2.3} />
+              <div className="mt-0.5 text-[10.5px] font-black leading-tight text-chocolate sm:text-xs">
                 {title}
               </div>
-              <div className="text-[8.5px] font-medium leading-tight text-sectext sm:text-[10.5px]">
+              <div className="text-[9.5px] font-medium leading-tight text-sectext sm:text-[11px]">
                 {sub}
               </div>
             </Link>

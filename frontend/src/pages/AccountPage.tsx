@@ -46,8 +46,10 @@ import {
   Crosshair,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
+import { formatSavedAddress, reverseGeocode } from '../lib/location';
 import { Address, Coupon, PaymentRecord, Restaurant, SupportTicket } from '../types';
 import { EmptyState, optimizeImageUrl } from '../components/ui';
 import { ConfirmModal, MenuRow, SectionCard, ToggleSwitch } from '../components/AccountSections';
@@ -135,6 +137,7 @@ export function AccountPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, login, register, logout, refreshUser } = useAuth();
+  const { deliveryAddressId, setDeliveryAddress } = useCart();
   const { showToast } = useToast();
 
   const view = (searchParams.get('view') as AccountView) || 'hub';
@@ -359,6 +362,17 @@ export function AccountPage() {
       }
       const list = await api.get<Address[]>('/addresses');
       setAddresses(list);
+      const chosen =
+        (body.is_default && list.find((a) => a.is_default)) ||
+        (editingAddressId && list.find((a) => a.id === editingAddressId));
+      if (chosen) {
+        setDeliveryAddress(
+          formatSavedAddress(chosen),
+          chosen.lat != null && chosen.lng != null ? { lat: chosen.lat, lng: chosen.lng } : null,
+          chosen.label,
+          chosen.id
+        );
+      }
       setAddrFormOpen(false);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Could not save address', 'error');
@@ -370,6 +384,15 @@ export function AccountPage() {
       await api.patch(`/addresses/${addressId}`, { is_default: true });
       const list = await api.get<Address[]>('/addresses');
       setAddresses(list);
+      const active = list.find((a) => a.id === addressId);
+      if (active) {
+        setDeliveryAddress(
+          formatSavedAddress(active),
+          active.lat != null && active.lng != null ? { lat: active.lat, lng: active.lng } : null,
+          active.label,
+          active.id
+        );
+      }
       showToast('Default address updated', 'success');
     } catch {
       showToast('Failed to update default address', 'error');
@@ -1015,7 +1038,23 @@ export function AccountPage() {
                         <button
                           onClick={async () => {
                             await api.del(`/addresses/${a.id}`);
-                            setAddresses((prev) => prev.filter((x) => x.id !== a.id));
+                            const remaining = addresses.filter((x) => x.id !== a.id);
+                            setAddresses(remaining);
+                            if (deliveryAddressId === a.id) {
+                              const next = remaining.find((x) => x.is_default) || remaining[0];
+                              if (next) {
+                                setDeliveryAddress(
+                                  formatSavedAddress(next),
+                                  next.lat != null && next.lng != null
+                                    ? { lat: next.lat, lng: next.lng }
+                                    : null,
+                                  next.label,
+                                  next.id
+                                );
+                              } else {
+                                setDeliveryAddress('Tambaram, Chennai, Tamil Nadu – 600045', { lat: 12.9249, lng: 80.1275 }, 'Tambaram', null);
+                              }
+                            }
                             showToast('Address deleted', 'info');
                           }}
                           className="inline-flex items-center gap-1 text-red-700 hover:underline"
@@ -1057,22 +1096,38 @@ export function AccountPage() {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.geolocation?.getCurrentPosition(
-                    (pos) => {
-                      setAddrForm((p) => ({
-                        ...p,
-                        lat: pos.coords.latitude,
-                        lng: pos.coords.longitude,
-                      }));
-                      showToast('GPS coordinates captured', 'success');
+                  if (!navigator.geolocation) {
+                    showToast('Location detection is unavailable in this browser', 'error');
+                    return;
+                  }
+                  navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                      const lat = pos.coords.latitude;
+                      const lng = pos.coords.longitude;
+                      try {
+                        const geo = await reverseGeocode(lat, lng);
+                        setAddrForm((p) => ({
+                          ...p,
+                          line1: geo.line1 || p.line1,
+                          area: geo.area || p.area,
+                          city: geo.city || p.city,
+                          pincode: /^\d{6}$/.test(geo.pincode) ? geo.pincode : p.pincode,
+                          lat,
+                          lng,
+                        }));
+                        showToast(`Address filled for ${geo.area || geo.city || 'your area'}`, 'success');
+                      } catch {
+                        setAddrForm((p) => ({ ...p, lat, lng }));
+                        showToast('Location detected. Please confirm your street details.', 'info');
+                      }
                     },
-                    () => showToast('Allow location permission to tag GPS pin', 'error')
+                    () => showToast('Allow location permission to detect your address', 'error')
                   );
                 }}
                 className="ml-auto inline-flex items-center gap-1 rounded-full border border-amberbrand/50 bg-champagne/30 px-3 py-1.5 text-xs font-semibold text-amberbrand"
               >
                 <Crosshair className="h-3.5 w-3.5" />
-                {addrForm.lat ? 'GPS Tagged' : 'Use GPS Pin'}
+                {addrForm.lat ? 'Location Filled' : 'Detect Address'}
               </button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">

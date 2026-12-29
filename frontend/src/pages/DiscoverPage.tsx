@@ -28,7 +28,14 @@ const CATEGORIES = [
 
 export function DiscoverPage() {
   const [params, setParams] = useSearchParams();
-  const { favourites, toggleFavourite, deliveryCoords, addItem, forceReplaceAndAdd } = useCart();
+  const {
+    favourites,
+    toggleFavourite,
+    deliveryCoords,
+    deliveryAddress,
+    addItem,
+    forceReplaceAndAdd,
+  } = useCart();
   const { showToast } = useToast();
 
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -78,7 +85,7 @@ export function DiscoverPage() {
 
   useEffect(() => {
     fetchResults();
-  }, [q, category, vegOnly, openOnly, minRating, sortBy, deliveryCoords]);
+  }, [q, category, vegOnly, openOnly, minRating, sortBy, deliveryCoords?.lat, deliveryCoords?.lng, deliveryAddress]);
 
   const activeFilterCount = Number(vegOnly) + Number(openOnly) + Number(Boolean(minRating));
 

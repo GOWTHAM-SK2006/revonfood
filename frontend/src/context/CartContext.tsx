@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { Addon, CartItem, FoodVariant, MenuItem, Restaurant } from '../types';
+import {
+  extractCoordsFromLegacyString,
+  formatSavedAddress,
+  isRawGpsString,
+  reverseGeocode,
+  sanitizeDisplayAddress,
+} from '../lib/location';
+import { Addon, Address, CartItem, FoodVariant, MenuItem, Restaurant } from '../types';
 import { useAuth } from './AuthContext';
 
 interface PersistedCart {
@@ -12,6 +19,13 @@ interface PersistedCart {
   platformFee: number;
 }
 
+interface PersistedAddress {
+  label?: string;
+  text: string;
+  coords: { lat: number; lng: number } | null;
+  addressId?: string | null;
+}
+
 interface CartContextValue {
   items: CartItem[];
   restaurantId: string | null;
@@ -19,9 +33,16 @@ interface CartContextValue {
   deliveryFee: number;
   packagingFee: number;
   platformFee: number;
+  deliveryLabel: string;
   deliveryAddress: string;
+  deliveryAddressId: string | null;
   deliveryCoords: { lat: number; lng: number } | null;
-  setDeliveryAddress: (addr: string, coords?: { lat: number; lng: number } | null) => void;
+  setDeliveryAddress: (
+    addr: string,
+    coords?: { lat: number; lng: number } | null,
+    label?: string,
+    addressId?: string | null
+  ) => void;
   favourites: string[];
   toggleFavourite: (id: string) => void;
   addItem: (
@@ -43,6 +64,13 @@ interface CartContextValue {
 const STORAGE_KEY = 'revon_cart_v2';
 const ADDR_KEY = 'revon_address_v2';
 const FAV_KEY = 'revon_favourites_v2';
+
+const DEFAULT_FALLBACK_ADDR: PersistedAddress = {
+  label: 'Tambaram',
+  text: 'Tambaram, Chennai, Tamil Nadu – 600045',
+  coords: { lat: 12.9249, lng: 80.1275 },
+  addressId: null,
+};
 
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -80,17 +108,54 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [packagingFee, setPackagingFee] = useState<number>(initialCart.packagingFee);
   const [platformFee, setPlatformFee] = useState<number>(initialCart.platformFee);
 
-  const savedAddr = loadJson<{ text: string; coords: { lat: number; lng: number } | null }>(
-    ADDR_KEY,
-    { text: 'Chennai, Tambaram', coords: { lat: 12.9249, lng: 80.1275 } }
+  const savedAddr = loadJson<PersistedAddress>(ADDR_KEY, DEFAULT_FALLBACK_ADDR);
+  const initialIsRaw = isRawGpsString(savedAddr.text);
+  const initialLegacyCoords = initialIsRaw
+    ? savedAddr.coords || extractCoordsFromLegacyString(savedAddr.text)
+    : savedAddr.coords;
+
+  const [deliveryLabel, setDeliveryLabel] = useState<string>(
+    initialIsRaw ? 'Current Location' : savedAddr.label || 'Home'
   );
-  const [deliveryAddress, setDeliveryAddressState] = useState(savedAddr.text);
+  const [deliveryAddress, setDeliveryAddressState] = useState<string>(
+    initialIsRaw ? 'Detecting street address…' : sanitizeDisplayAddress(savedAddr.text)
+  );
+  const [deliveryAddressId, setDeliveryAddressId] = useState<string | null>(
+    savedAddr.addressId || null
+  );
   const [deliveryCoords, setDeliveryCoords] = useState<{ lat: number; lng: number } | null>(
-    savedAddr.coords
+    initialLegacyCoords
   );
   const [favourites, setFavourites] = useState<string[]>(loadJson<string[]>(FAV_KEY, []));
 
-  // Persist cart & address locally across page refreshes
+  // Automatically migrate any cached raw "GPS (lat, lng)" text into a real human-readable address
+  useEffect(() => {
+    if (!initialIsRaw) return;
+    if (!initialLegacyCoords) {
+      setDeliveryAddressState(DEFAULT_FALLBACK_ADDR.text);
+      setDeliveryLabel(DEFAULT_FALLBACK_ADDR.label || 'Home');
+      setDeliveryCoords(DEFAULT_FALLBACK_ADDR.coords);
+      return;
+    }
+    let cancelled = false;
+    reverseGeocode(initialLegacyCoords.lat, initialLegacyCoords.lng)
+      .then((res) => {
+        if (cancelled) return;
+        setDeliveryLabel(res.title || 'Current Location');
+        setDeliveryAddressState(res.formatted_address);
+        setDeliveryCoords({ lat: initialLegacyCoords.lat, lng: initialLegacyCoords.lng });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDeliveryLabel('Current Location');
+        setDeliveryAddressState('Select your delivery address');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist cart & address locally across page refreshes (never persist raw GPS text)
   useEffect(() => {
     localStorage.setItem(
       STORAGE_KEY,
@@ -99,21 +164,51 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, restaurantId, restaurantName, deliveryFee, packagingFee, platformFee]);
 
   useEffect(() => {
-    localStorage.setItem(ADDR_KEY, JSON.stringify({ text: deliveryAddress, coords: deliveryCoords }));
-  }, [deliveryAddress, deliveryCoords]);
+    if (isRawGpsString(deliveryAddress) || deliveryAddress === 'Detecting street address…') {
+      return;
+    }
+    localStorage.setItem(
+      ADDR_KEY,
+      JSON.stringify({
+        label: deliveryLabel,
+        text: sanitizeDisplayAddress(deliveryAddress),
+        coords: deliveryCoords,
+        addressId: deliveryAddressId,
+      })
+    );
+  }, [deliveryLabel, deliveryAddress, deliveryCoords, deliveryAddressId]);
 
   useEffect(() => {
     localStorage.setItem(FAV_KEY, JSON.stringify(favourites));
   }, [favourites]);
 
-  // Sync favourites from backend when signed in
+  // Sync favourites and hydrate default saved address from backend when signed in
   useEffect(() => {
     if (!user) return;
     api
       .get<{ restaurant_ids: string[] }>('/favourites')
       .then((res) => setFavourites(res.restaurant_ids))
       .catch(() => {});
-  }, [user]);
+
+    api
+      .get<Address[]>('/addresses')
+      .then((addrs) => {
+        if (!addrs.length) return;
+        const preferred =
+          addrs.find((a) => a.id === deliveryAddressId) ||
+          addrs.find((a) => a.is_default) ||
+          (!deliveryAddressId ? addrs[0] : null);
+        if (preferred) {
+          setDeliveryLabel(preferred.label || 'Home');
+          setDeliveryAddressState(formatSavedAddress(preferred));
+          setDeliveryAddressId(preferred.id);
+          if (preferred.lat != null && preferred.lng != null) {
+            setDeliveryCoords({ lat: preferred.lat, lng: preferred.lng });
+          }
+        }
+      })
+      .catch(() => {});
+  }, [user?.id]);
 
   // Refresh real delivery & packaging fees whenever restaurantId changes
   useEffect(() => {
@@ -128,9 +223,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [restaurantId]);
 
-  const setDeliveryAddress = (addr: string, coords: { lat: number; lng: number } | null = null) => {
-    setDeliveryAddressState(addr);
+  const setDeliveryAddress = (
+    addr: string,
+    coords: { lat: number; lng: number } | null | undefined = undefined,
+    label?: string,
+    addressId?: string | null
+  ) => {
+    const clean = sanitizeDisplayAddress(addr);
+    setDeliveryAddressState(clean);
     if (coords !== undefined) setDeliveryCoords(coords);
+    if (label !== undefined) setDeliveryLabel(label || 'Home');
+    else if (!isRawGpsString(addr)) {
+      const first = clean.split(',')[0]?.trim();
+      setDeliveryLabel(first || 'Home');
+    }
+    if (addressId !== undefined) setDeliveryAddressId(addressId);
   };
 
   const toggleFavourite = (id: string) => {
@@ -242,7 +349,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         deliveryFee,
         packagingFee,
         platformFee,
+        deliveryLabel,
         deliveryAddress,
+        deliveryAddressId,
         deliveryCoords,
         setDeliveryAddress,
         favourites,
@@ -262,6 +371,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error('useCart must be used inside CartProvider');
+  if (!ctx) throw new Error('useCart must be used within CartProvider');
   return ctx;
 }

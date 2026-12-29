@@ -1,4 +1,6 @@
 import json
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Optional
@@ -421,6 +423,317 @@ def validate_coupon(
 
 
 # ---------------------------------------------------------------------------
+# Location Geocoding & Search (Google Maps when configured, Nominatim fallback)
+# ---------------------------------------------------------------------------
+_NOMINATIM_UA = "REVON-Food-App/1.0 (https://revonfood-production.up.railway.app)"
+
+_FALLBACK_LOCALITIES = [
+    ("Varadharajapuram", "Varadharajapuram", "Chennai", "Tamil Nadu", "600048", 12.9185, 80.1949),
+    ("Tambaram", "Tambaram", "Chennai", "Tamil Nadu", "600045", 12.9249, 80.1275),
+    ("Medavakkam", "Medavakkam", "Chennai", "Tamil Nadu", "600100", 12.9171, 80.1923),
+    ("Chromepet", "Chromepet", "Chennai", "Tamil Nadu", "600044", 12.9516, 80.1462),
+    ("Pallavaram", "Pallavaram", "Chennai", "Tamil Nadu", "600043", 12.9675, 80.1491),
+    ("Velachery", "Velachery", "Chennai", "Tamil Nadu", "600042", 12.9815, 80.2180),
+    ("Adyar", "Adyar", "Chennai", "Tamil Nadu", "600020", 13.0012, 80.2565),
+    ("Guindy", "Guindy", "Chennai", "Tamil Nadu", "600032", 13.0067, 80.2206),
+    ("Sholinganallur", "Sholinganallur", "Chennai", "Tamil Nadu", "600119", 12.9010, 80.2279),
+    ("T. Nagar", "T. Nagar", "Chennai", "Tamil Nadu", "600017", 13.0418, 80.2341),
+    ("Anna Nagar", "Anna Nagar", "Chennai", "Tamil Nadu", "600040", 13.0850, 80.2101),
+    ("Porur", "Porur", "Chennai", "Tamil Nadu", "600116", 13.0382, 80.1565),
+    ("Indiranagar", "Indiranagar", "Bengaluru", "Karnataka", "560038", 12.9719, 77.6412),
+    ("RS Puram", "RS Puram", "Coimbatore", "Tamil Nadu", "641002", 11.0069, 76.9502),
+    ("Anna Nagar", "Anna Nagar", "Madurai", "Tamil Nadu", "625020", 9.9200, 78.1460),
+]
+
+
+def _format_human_address(
+    line1: str, area: str, city: str, state: str, pincode: str
+) -> str:
+    parts: list[str] = []
+    for part in [line1, area, city]:
+        clean = (part or "").strip()
+        if clean and clean.lower() not in {p.lower() for p in parts}:
+            parts.append(clean)
+    if not parts and state:
+        parts.append(state.strip())
+    elif state and len(parts) <= 2 and state.strip().lower() not in {p.lower() for p in parts}:
+        parts.append(state.strip())
+    base = ", ".join(parts)
+    pin = (pincode or "").strip()
+    if pin and base and pin not in base:
+        return f"{base} – {pin}"
+    return base or "Selected delivery area"
+
+
+def _http_get_json(url: str, headers: Optional[dict[str, str]] = None, timeout: float = 4.0):
+    req = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _reverse_from_google(lat: float, lng: float) -> Optional[dict]:
+    if not settings.GOOGLE_MAPS_API_KEY:
+        return None
+    qs = urllib.parse.urlencode({"latlng": f"{lat},{lng}", "key": settings.GOOGLE_MAPS_API_KEY, "language": "en"})
+    data = _http_get_json(f"https://maps.googleapis.com/maps/api/geocode/json?{qs}")
+    results = data.get("results") or []
+    if not results:
+        return None
+    top = results[0]
+    comps = top.get("address_components") or []
+
+    def pick(*types: str) -> str:
+        for t in types:
+            for c in comps:
+                if t in (c.get("types") or []):
+                    return c.get("long_name", "")
+        return ""
+
+    premise = " ".join(p for p in [pick("street_number"), pick("premise"), pick("route")] if p).strip()
+    area = pick("sublocality_level_1", "sublocality", "neighborhood")
+    city = pick("locality", "administrative_area_level_2")
+    state = pick("administrative_area_level_1")
+    pincode = pick("postal_code")
+    formatted = _format_human_address(premise, area, city, state, pincode)
+    return {
+        "label": "Current Location",
+        "title": area or city or "Current Location",
+        "line1": premise or area or city,
+        "area": area or city,
+        "city": city,
+        "state": state,
+        "pincode": pincode,
+        "formatted_address": formatted,
+        "lat": lat,
+        "lng": lng,
+        "provider": "google",
+    }
+
+
+def _reverse_from_nominatim(lat: float, lng: float) -> Optional[dict]:
+    qs = urllib.parse.urlencode({"format": "jsonv2", "lat": f"{lat:.6f}", "lon": f"{lng:.6f}", "addressdetails": 1})
+    data = _http_get_json(
+        f"https://nominatim.openstreetmap.org/reverse?{qs}",
+        headers={"User-Agent": _NOMINATIM_UA, "Accept-Language": "en"},
+    )
+    addr = data.get("address") or {}
+    if not addr:
+        return None
+    house = (addr.get("house_number") or addr.get("building") or "").strip()
+    road = (addr.get("road") or addr.get("pedestrian") or addr.get("residential") or "").strip()
+    line1 = " ".join(p for p in [house, road] if p).strip()
+    area = (
+        addr.get("suburb")
+        or addr.get("neighbourhood")
+        or addr.get("quarter")
+        or addr.get("city_district")
+        or addr.get("town")
+        or addr.get("village")
+        or ""
+    ).strip()
+    city = (
+        addr.get("city")
+        or addr.get("town")
+        or addr.get("municipality")
+        or addr.get("state_district")
+        or ""
+    ).strip()
+    state = (addr.get("state") or "").strip()
+    pincode = (addr.get("postcode") or "").strip()
+    formatted = _format_human_address(line1, area, city, state, pincode)
+    return {
+        "label": "Current Location",
+        "title": area or city or "Current Location",
+        "line1": line1 or area or city,
+        "area": area or city,
+        "city": city,
+        "state": state,
+        "pincode": pincode,
+        "formatted_address": formatted,
+        "lat": lat,
+        "lng": lng,
+        "provider": "nominatim",
+    }
+
+
+def _reverse_from_fallback(lat: float, lng: float) -> dict:
+    best = None
+    best_dist = 999999.0
+    for name, area, city, state, pin, fl_lat, fl_lng in _FALLBACK_LOCALITIES:
+        d = haversine_km(lat, lng, fl_lat, fl_lng)
+        if d < best_dist:
+            best_dist = d
+            best = (name, area, city, state, pin)
+    if best and best_dist <= 20.0:
+        name, area, city, state, pin = best
+        return {
+            "label": "Current Location",
+            "title": area,
+            "line1": area,
+            "area": area,
+            "city": city,
+            "state": state,
+            "pincode": pin,
+            "formatted_address": _format_human_address("", area, city, state, pin),
+            "lat": lat,
+            "lng": lng,
+            "provider": "directory",
+        }
+    return {
+        "label": "Current Location",
+        "title": "Current Location",
+        "line1": "Selected delivery area",
+        "area": "Selected area",
+        "city": "",
+        "state": "",
+        "pincode": "",
+        "formatted_address": "Current delivery area (tap to refine address)",
+        "lat": lat,
+        "lng": lng,
+        "provider": "fallback",
+    }
+
+
+@router.get("/location/reverse")
+def reverse_geocode(
+    lat: float = Query(..., ge=-90, le=90),
+    lng: float = Query(..., ge=-180, le=180),
+):
+    cache_key = f"geo:rev:{lat:.4f}:{lng:.4f}"
+    cached = cache.get(cache_key)
+    if cached:
+        return json.loads(cached)
+
+    result = None
+    for fn in (_reverse_from_google, _reverse_from_nominatim):
+        try:
+            result = fn(lat, lng)
+            if result:
+                break
+        except Exception:
+            continue
+    if not result:
+        result = _reverse_from_fallback(lat, lng)
+    cache.set(cache_key, json.dumps(result), ttl_seconds=86400)
+    return result
+
+
+@router.get("/location/search")
+def search_locations(q: str = Query(..., min_length=2, max_length=120)):
+    clean = q.strip()
+    cache_key = f"geo:srch:{clean.lower()}"
+    cached = cache.get(cache_key)
+    if cached:
+        return json.loads(cached)
+
+    items: list[dict] = []
+    if settings.GOOGLE_MAPS_API_KEY:
+        try:
+            qs = urllib.parse.urlencode(
+                {"address": f"{clean}, India", "key": settings.GOOGLE_MAPS_API_KEY, "language": "en"}
+            )
+            data = _http_get_json(f"https://maps.googleapis.com/maps/api/geocode/json?{qs}")
+            for top in (data.get("results") or [])[:5]:
+                loc = (top.get("geometry") or {}).get("location") or {}
+                comps = top.get("address_components") or []
+
+                def gpick(*types: str) -> str:
+                    for t in types:
+                        for c in comps:
+                            if t in (c.get("types") or []):
+                                return c.get("long_name", "")
+                    return ""
+
+                area = gpick("sublocality_level_1", "sublocality", "neighborhood")
+                city = gpick("locality", "administrative_area_level_2")
+                state = gpick("administrative_area_level_1")
+                pin = gpick("postal_code")
+                line1 = " ".join(p for p in [gpick("street_number"), gpick("route")] if p).strip() or area or clean
+                formatted = top.get("formatted_address") or _format_human_address(line1, area, city, state, pin)
+                items.append(
+                    {
+                        "title": area or line1,
+                        "subtitle": formatted,
+                        "line1": line1,
+                        "area": area or city or clean,
+                        "city": city,
+                        "state": state,
+                        "pincode": pin,
+                        "formatted_address": formatted,
+                        "lat": loc.get("lat"),
+                        "lng": loc.get("lng"),
+                    }
+                )
+        except Exception:
+            items = []
+
+    if not items:
+        try:
+            qs = urllib.parse.urlencode(
+                {"format": "jsonv2", "q": clean, "countrycodes": "in", "limit": 5, "addressdetails": 1}
+            )
+            rows = _http_get_json(
+                f"https://nominatim.openstreetmap.org/search?{qs}",
+                headers={"User-Agent": _NOMINATIM_UA, "Accept-Language": "en"},
+            )
+            for row in rows or []:
+                addr = row.get("address") or {}
+                area = (
+                    addr.get("suburb")
+                    or addr.get("neighbourhood")
+                    or addr.get("city_district")
+                    or addr.get("town")
+                    or addr.get("village")
+                    or row.get("name")
+                    or ""
+                ).strip()
+                city = (addr.get("city") or addr.get("town") or addr.get("state_district") or "").strip()
+                state = (addr.get("state") or "").strip()
+                pin = (addr.get("postcode") or "").strip()
+                road = (addr.get("road") or "").strip()
+                formatted = _format_human_address(road, area, city, state, pin)
+                items.append(
+                    {
+                        "title": row.get("name") or area or clean,
+                        "subtitle": formatted,
+                        "line1": road or row.get("name") or area or clean,
+                        "area": area or city or clean,
+                        "city": city,
+                        "state": state,
+                        "pincode": pin,
+                        "formatted_address": formatted,
+                        "lat": float(row["lat"]) if row.get("lat") else None,
+                        "lng": float(row["lon"]) if row.get("lon") else None,
+                    }
+                )
+        except Exception:
+            items = []
+
+    if not items:
+        needle = clean.lower()
+        for name, area, city, state, pin, lat, lng in _FALLBACK_LOCALITIES:
+            if needle in area.lower() or needle in city.lower() or needle in pin:
+                formatted = _format_human_address("", area, city, state, pin)
+                items.append(
+                    {
+                        "title": name,
+                        "subtitle": formatted,
+                        "line1": area,
+                        "area": area,
+                        "city": city,
+                        "state": state,
+                        "pincode": pin,
+                        "formatted_address": formatted,
+                        "lat": lat,
+                        "lng": lng,
+                    }
+                )
+
+    cache.set(cache_key, json.dumps(items), ttl_seconds=3600)
+    return items
+
+
+# ---------------------------------------------------------------------------
 # Addresses CRUD
 # ---------------------------------------------------------------------------
 @router.get("/addresses")
@@ -468,6 +781,8 @@ def create_address(
         "pincode": addr.pincode,
         "delivery_instructions": addr.delivery_instructions,
         "is_default": addr.is_default,
+        "lat": float(addr.lat) if addr.lat is not None else None,
+        "lng": float(addr.lng) if addr.lng is not None else None,
     }
 
 
