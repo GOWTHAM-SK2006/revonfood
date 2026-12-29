@@ -2,19 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
+  BadgePercent,
+  Bike,
   Clock,
-  Copy,
-  Flame,
+  Crown,
+  Gift,
   Heart,
+  LayoutGrid,
   Mic,
+  Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Star,
+  Tag,
   TicketPercent,
+  Truck,
   X,
   Zap,
 } from 'lucide-react';
@@ -27,9 +30,7 @@ import { Reveal } from '../components/Motion';
 import {
   EmptyState,
   ErrorBanner,
-  FoodCard,
   RestaurantSkeletonGrid,
-  SectionHeading,
   VegBadge,
   optimizeImageUrl,
   responsiveImgProps,
@@ -48,28 +49,29 @@ type QuickChip =
   | 'top_rated'
   | 'under_200'
   | 'offers'
-  | 'pure_veg'
-  | 'free_delivery';
+  | 'free_delivery'
+  | 'pure_veg';
 
 const SEARCH_SUGGESTIONS = [
+  'Search "Biryani, Pizza, Burgers..."',
   'Search "Biryani"',
   'Search "Pizza"',
   'Search "Burgers"',
-  'Search "Crispy chicken"',
-  'Search "South Indian"',
+  'Search "Chicken"',
 ];
 
 const CATEGORY_PHOTOS: Record<string, string> = {
-  all: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=320&q=80',
-  biryani: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=320&q=80',
-  chinese: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=320&q=80',
   pizza: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=320&q=80',
   burgers: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=320&q=80',
+  biryani: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=320&q=80',
   'south-indian': 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=320&q=80',
   'north-indian': 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=320&q=80',
+  chinese: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=320&q=80',
+  chicken: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=320&q=80',
   desserts: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=320&q=80',
   beverages: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=320&q=80',
   healthy: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=320&q=80',
+  snacks: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=320&q=80',
 };
 
 interface SpeechRecognitionInstance {
@@ -80,25 +82,79 @@ interface SpeechRecognitionInstance {
   start: () => void;
 }
 
-function CompactRestaurantTile({
+function formatCount(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+  return String(n);
+}
+
+function SectionTitleRow({
+  title,
+  subtitle,
+  actionTo,
+  actionLabel = 'View All',
+  accent = true,
+}: {
+  title: string;
+  subtitle?: string;
+  actionTo?: string;
+  actionLabel?: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="mb-3.5 flex items-end justify-between gap-3">
+      <div>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-lg font-extrabold tracking-[-0.015em] text-chocolate sm:text-xl">
+            {title}
+          </h2>
+          {accent && (
+            <span aria-hidden="true" className="inline-flex flex-col gap-0.5">
+              <span className="h-[3px] w-3 -rotate-[25deg] rounded-full bg-brandyellow" />
+              <span className="h-[3px] w-2 rotate-[12deg] rounded-full bg-brandyellow" />
+            </span>
+          )}
+        </div>
+        {subtitle && <p className="mt-0.5 text-xs text-sectext">{subtitle}</p>}
+      </div>
+      {actionTo && (
+        <Link
+          to={actionTo}
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-amberbrand transition hover:text-chocolate sm:text-sm"
+        >
+          {actionLabel} <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function ReferenceRestaurantCard({
   restaurant,
   isFav,
   onFav,
+  compact = false,
 }: {
   restaurant: Restaurant;
   isFav: boolean;
   onFav: (id: string) => void;
+  compact?: boolean;
 }) {
-  const isFast = restaurant.delivery_time_min <= 24;
+  const isFree =
+    restaurant.delivery_fee === 0 || (restaurant.offer_text || '').toUpperCase().includes('FREE');
   const imgProps = responsiveImgProps(
     restaurant.cover_image,
-    [400, 680, 1080],
-    '(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 24vw'
+    [420, 720, 1080],
+    '(max-width: 640px) 68vw, (max-width: 1024px) 34vw, 25vw'
   );
+
   return (
-    <div className="group relative flex flex-col">
-      <Link to={`/restaurant/${restaurant.slug}`} className="block">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[22px] border border-softborder/90 bg-champagne/25 shadow-card transition-[transform,box-shadow] duration-300 group-hover:-translate-y-0.5 group-hover:shadow-soft">
+    <div
+      className={`group relative flex flex-col overflow-hidden rounded-[22px] border border-revborder bg-white shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-soft ${
+        compact ? 'w-[220px] shrink-0 sm:w-auto' : 'h-full'
+      }`}
+    >
+      <Link to={`/restaurant/${restaurant.slug}`} className="flex flex-1 flex-col">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-lightyellow/35">
           <img
             {...imgProps}
             alt={restaurant.name}
@@ -106,57 +162,120 @@ function CompactRestaurantTile({
             decoding="async"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
           />
-          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-chocolate/75 to-transparent" />
           {restaurant.offer_text && restaurant.is_open && (
-            <span className="absolute left-2 top-2 max-w-[78%] truncate rounded-lg bg-chocolate/85 px-2 py-0.5 text-[10px] font-bold text-champagne shadow-sm backdrop-blur-sm">
+            <span className="absolute left-2.5 top-2.5 max-w-[72%] truncate rounded-md bg-brandyellow px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-tight text-chocolate shadow-sm">
               {restaurant.offer_text}
             </span>
           )}
           {!restaurant.is_open && (
             <div className="absolute inset-0 flex items-center justify-center bg-chocolate/50 backdrop-blur-[1px]">
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase text-chocolate">
+              <span className="rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase text-chocolate">
                 Closed
               </span>
             </div>
           )}
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-0.5 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold tabular-nums text-white shadow-sm">
-            {restaurant.rating.toFixed(1)}
-            <Star className="h-2.5 w-2.5 fill-white text-white" />
-          </span>
-          {restaurant.is_veg_only && (
-            <span className="absolute bottom-2 right-2">
-              <VegBadge isVeg size="sm" />
-            </span>
-          )}
         </div>
-        <div className="mt-2 space-y-0.5 px-0.5">
-          <h3 className="truncate text-sm font-bold leading-snug text-chocolate">
-            {restaurant.name}
-          </h3>
-          <p className="truncate text-[11px] text-mocha/85">{restaurant.cuisines}</p>
-          <div className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-mocha">
-            {isFast ? (
-              <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700">
-                <Zap className="h-3 w-3 fill-emerald-700" /> Near &amp; Fast
-              </span>
+
+        <div className="flex flex-1 flex-col p-3">
+          {/* Rating + Review Count + ETA Row */}
+          <div className="flex items-center gap-1.5 text-[11px] tabular-nums text-sectext">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-successgreen px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <Star className="h-2.5 w-2.5 fill-white text-white" />
+              {restaurant.rating.toFixed(1)}
+            </span>
+            <span className="text-[10px] text-sectext/80">
+              ({formatCount(restaurant.review_count)})
+            </span>
+            <span className="text-revborder">|</span>
+            <span className="inline-flex min-w-0 items-center gap-0.5 truncate text-[10px] font-medium">
+              <Clock className="h-3 w-3 shrink-0 text-sectext/70" />
+              {restaurant.delivery_time_min}–{restaurant.delivery_time_max} mins
+            </span>
+          </div>
+
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <h3 className="truncate text-sm font-extrabold text-chocolate">{restaurant.name}</h3>
+            {restaurant.is_veg_only && <VegBadge isVeg size="sm" />}
+          </div>
+          <p className="truncate text-[11px] text-sectext">{restaurant.cuisines}</p>
+
+          <div className="mt-auto flex items-center gap-1.5 pt-2.5 text-[11px] font-bold">
+            <Bike className="h-3.5 w-3.5 shrink-0 text-amberbrand" />
+            {isFree ? (
+              <span className="text-successgreen">Free Delivery</span>
             ) : (
-              <span className="inline-flex items-center gap-0.5">
-                <Clock className="h-3 w-3 text-amberbrand" />
-                {restaurant.delivery_time_min}–{restaurant.delivery_time_max} mins
-              </span>
+              <span className="tabular-nums text-chocolate">₹{restaurant.delivery_fee} Delivery</span>
             )}
-            <span className="text-softborder">•</span>
-            <span>₹{restaurant.delivery_fee} fee</span>
           </div>
         </div>
       </Link>
+
       <button
         onClick={() => onFav(restaurant.id)}
         aria-label={isFav ? 'Remove favourite' : 'Save favourite'}
-        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/85 text-mocha shadow-sm backdrop-blur-sm transition active:scale-90"
+        className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-chocolate/45 text-white backdrop-blur-sm transition hover:bg-chocolate/70 active:scale-90"
       >
-        <Heart className={`h-3.5 w-3.5 ${isFav ? 'fill-amberbrand text-amberbrand' : ''}`} />
+        <Heart className={`h-4 w-4 ${isFav ? 'fill-red-500 text-red-500' : ''}`} />
       </button>
+    </div>
+  );
+}
+
+function DishHorizontalCard({
+  item,
+  isFav,
+  onToggleFav,
+  onAdd,
+}: {
+  item: MenuItem;
+  isFav: boolean;
+  onToggleFav: () => void;
+  onAdd: (item: MenuItem) => void;
+}) {
+  const price = item.discount_price ?? item.price;
+  const imgProps = responsiveImgProps(item.image_url, [320, 560, 840], '180px');
+  return (
+    <div className="group flex w-[162px] shrink-0 flex-col overflow-hidden rounded-[20px] border border-revborder bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-soft sm:w-[190px]">
+      <div className="relative aspect-square w-full overflow-hidden bg-lightyellow/30">
+        <img
+          {...imgProps}
+          alt={item.name}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <span className="absolute left-2 top-2">
+          <VegBadge isVeg={item.is_veg} size="sm" />
+        </span>
+        <button
+          onClick={onToggleFav}
+          aria-label="Favourite dish"
+          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-chocolate/45 text-white backdrop-blur-sm active:scale-90"
+        >
+          <Heart className={`h-3.5 w-3.5 ${isFav ? 'fill-brandyellow text-brandyellow' : ''}`} />
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col p-2.5">
+        <h3 className="line-clamp-1 text-xs font-bold text-chocolate sm:text-sm">{item.name}</h3>
+        <p className="truncate text-[11px] text-sectext">{item.restaurant_name}</p>
+        <div className="mt-auto flex items-center justify-between pt-2">
+          <div>
+            <div className="text-xs font-extrabold tabular-nums text-chocolate sm:text-sm">
+              ₹{price.toFixed(0)}
+            </div>
+            <div className="inline-flex items-center gap-0.5 text-[10px] font-semibold tabular-nums text-sectext">
+              <Star className="h-2.5 w-2.5 fill-brandyellow text-brandyellow" />
+              {item.rating.toFixed(1)}
+            </div>
+          </div>
+          <button
+            onClick={() => onAdd(item)}
+            className="inline-flex items-center gap-0.5 rounded-full bg-brandyellow px-2.5 py-1 text-[11px] font-bold text-chocolate shadow-sm transition hover:bg-chocolate hover:text-white active:scale-95"
+          >
+            <Plus className="h-3 w-3" /> Add
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -171,10 +290,10 @@ export function HomePage() {
   const [allRestaurants, setAllRestaurants] = useState<Restaurant[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [savedDishes, setSavedDishes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Interactive discovery controls
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -184,7 +303,6 @@ export function HomePage() {
   const [activeCat, setActiveCat] = useState('all');
   const [activeChips, setActiveChips] = useState<QuickChip[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [conflictItem, setConflictItem] = useState<MenuItem | null>(null);
   const touchStartX = useRef<number | null>(null);
 
@@ -231,7 +349,6 @@ export function HomePage() {
       .catch(() => {});
   }, [user?.id]);
 
-  // Dynamic rotating search placeholder
   useEffect(() => {
     const id = window.setInterval(
       () => setPlaceholderIdx((p) => (p + 1) % SEARCH_SUGGESTIONS.length),
@@ -240,7 +357,6 @@ export function HomePage() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Auto-sliding hero carousel
   useEffect(() => {
     const count = data?.hero_banners?.length || 0;
     if (count <= 1 || paused) return;
@@ -256,7 +372,7 @@ export function HomePage() {
         await api.patch('/auth/me', { dietary_preference: next ? 'VEG' : null });
         await refreshUser();
       } catch {
-        // Keep local toggle active
+        // Keep local toggle state
       }
     }
     showToast(next ? 'Pure Veg mode ON' : 'Showing Veg & Non-Veg', 'info');
@@ -306,14 +422,6 @@ export function HomePage() {
     else showToast(`${item.name} added to cart`, 'success');
   };
 
-  const copyCoupon = (code: string) => {
-    navigator.clipboard.writeText(code).catch(() => {});
-    setCopiedCode(code);
-    showToast(`Coupon ${code} copied!`, 'success');
-    window.setTimeout(() => setCopiedCode(null), 1800);
-  };
-
-  // Real data filtering for category + quick chips + Veg Mode
   const effectiveVeg = vegMode || activeChips.includes('pure_veg');
 
   const filteredRestaurants = useMemo(() => {
@@ -340,61 +448,53 @@ export function HomePage() {
     return list;
   }, [allRestaurants, effectiveVeg, activeCat, activeChips]);
 
-  const under200Dishes = useMemo(
-    () =>
-      (data?.popular_items || []).filter(
-        (i) => (i.discount_price ?? i.price) <= 200 && (!effectiveVeg || i.is_veg)
-      ),
-    [data?.popular_items, effectiveVeg]
-  );
-
   const popularDishes = useMemo(
     () => (data?.popular_items || []).filter((i) => !effectiveVeg || i.is_veg),
     [data?.popular_items, effectiveVeg]
   );
 
-  const topRatedRest = useMemo(
+  // Deduplicate restaurant lists across sections where enough records exist
+  const recommendedIds = new Set(filteredRestaurants.slice(0, 3).map((r) => r.id));
+  const topRated = useMemo(
     () =>
       [...allRestaurants]
         .filter((r) => !effectiveVeg || r.is_veg_only)
-        .sort((a, b) => b.rating - a.rating)
-        .slice(0, 4),
+        .sort((a, b) => b.rating - a.rating),
     [allRestaurants, effectiveVeg]
   );
+  const popularNear = useMemo(() => {
+    const base = [...allRestaurants].filter((r) => !effectiveVeg || r.is_veg_only);
+    const distinct = base.filter((r) => !recommendedIds.has(r.id));
+    return (distinct.length >= 2 ? distinct : base).sort((a, b) => b.review_count - a.review_count);
+  }, [allRestaurants, effectiveVeg, activeCat, activeChips]);
 
-  const popularNearYou = useMemo(
-    () =>
-      [...allRestaurants]
-        .filter((r) => !effectiveVeg || r.is_veg_only)
-        .sort((a, b) => b.review_count - a.review_count)
-        .slice(0, 4),
-    [allRestaurants, effectiveVeg]
+  const bestSellers = useMemo(
+    () => [...popularDishes].sort((a, b) => b.rating - a.rating).slice(0, 6),
+    [popularDishes]
   );
 
-  const bestOffersRest = useMemo(
-    () =>
-      allRestaurants.filter((r) => Boolean(r.offer_text) && (!effectiveVeg || r.is_veg_only)),
-    [allRestaurants, effectiveVeg]
-  );
+  const highestOfferLabel = useMemo(() => {
+    const maxPct = coupons.reduce(
+      (max, c) => (c.discount_type === 'PERCENT' ? Math.max(max, c.discount_value) : max),
+      0
+    );
+    return maxPct > 0 ? `UP TO ${Math.round(maxPct)}% OFF` : '';
+  }, [coupons]);
 
-  const hasFreeDeliveryMatch = allRestaurants.some(
-    (r) => r.delivery_fee === 0 || (r.offer_text || '').toUpperCase().includes('FREE')
-  );
-
-  const chips: { id: QuickChip; label: string }[] = [
-    { id: 'near_fast', label: 'Near & Fast' },
-    { id: 'top_rated', label: 'Top Rated' },
-    { id: 'under_200', label: 'Under ₹200' },
-    { id: 'offers', label: 'Offers' },
-    { id: 'pure_veg', label: 'Pure Veg' },
-    ...(hasFreeDeliveryMatch ? [{ id: 'free_delivery' as QuickChip, label: 'Free Delivery' }] : []),
+  const chips: { id: QuickChip; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'near_fast', label: 'Near & Fast', icon: Zap },
+    { id: 'top_rated', label: 'Top Rated', icon: Star },
+    { id: 'under_200', label: 'Under ₹200', icon: Tag },
+    { id: 'offers', label: 'Offers', icon: BadgePercent },
+    { id: 'free_delivery', label: 'Free Delivery', icon: Truck },
+    { id: 'pure_veg', label: 'Pure Veg', icon: TicketPercent },
   ];
 
   if (loading) {
     return (
-      <div className="space-y-6 py-2">
+      <div className="space-y-5 py-1">
         <div className="revon-shimmer h-12 rounded-full" />
-        <div className="revon-shimmer h-56 rounded-[30px] sm:h-72" />
+        <div className="revon-shimmer h-52 rounded-[26px] sm:h-68" />
         <div className="flex gap-3 overflow-hidden">
           {[1, 2, 3, 4, 5].map((n) => (
             <div key={n} className="revon-shimmer h-20 w-20 shrink-0 rounded-2xl" />
@@ -425,35 +525,34 @@ export function HomePage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       {error && <ErrorBanner message={error} onRetry={loadAll} />}
 
-      {/* Search Bar + Voice Search (if supported) + VEG Mode Toggle */}
+      {/* Search Bar + Voice Search + VEG Mode Toggle */}
       <section className="flex items-center gap-2.5">
-        <form onSubmit={handleSearch} className="flex flex-1 items-center gap-2">
-          <div className="flex flex-1 items-center gap-2.5 rounded-full border border-softborder bg-white px-4 py-2.5 shadow-card transition focus-within:border-amberbrand focus-within:ring-2 focus-within:ring-champagne/60 sm:py-3">
-            <Search className="h-4 w-4 shrink-0 text-amberbrand sm:h-5 sm:w-5" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={SEARCH_SUGGESTIONS[placeholderIdx]}
-              className="w-full bg-transparent text-sm text-chocolate placeholder:text-mocha/55 outline-none"
-            />
-            {searchQuery && (
-              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
-                <X className="h-4 w-4 text-mocha/60" />
-              </button>
-            )}
-          </div>
+        <form
+          onSubmit={handleSearch}
+          className="flex flex-1 items-center gap-2.5 rounded-full border border-revborder bg-white px-4 py-2.5 shadow-card transition focus-within:border-brandyellow focus-within:ring-2 focus-within:ring-lightyellow sm:py-3"
+        >
+          <Search className="h-5 w-5 shrink-0 text-amberbrand" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={SEARCH_SUGGESTIONS[placeholderIdx]}
+            className="w-full bg-transparent text-sm text-chocolate placeholder:text-sectext/70 outline-none"
+          />
+          {searchQuery && (
+            <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
+              <X className="h-4 w-4 text-sectext" />
+            </button>
+          )}
           {hasSpeechApi && (
             <button
               type="button"
               onClick={startVoiceSearch}
               aria-label="Voice search"
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-card transition active:scale-95 ${
-                listening
-                  ? 'border-amberbrand bg-amberbrand text-white'
-                  : 'border-softborder bg-white text-amberbrand hover:border-amberbrand'
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition ${
+                listening ? 'bg-brandyellow text-chocolate' : 'text-amberbrand hover:bg-lightyellow/60'
               }`}
             >
               <Mic className="h-4 w-4" />
@@ -461,57 +560,70 @@ export function HomePage() {
           )}
         </form>
 
-        {/* Tactile VEG Toggle */}
         <button
           type="button"
           onClick={toggleVegMode}
           aria-pressed={vegMode}
-          className="flex shrink-0 flex-col items-center justify-center gap-0.5 px-1"
+          className="flex shrink-0 items-center gap-2 rounded-full border border-revborder bg-white px-3 py-2.5 shadow-card transition hover:border-successgreen/60 sm:py-3"
         >
-          <span className="text-[10px] font-bold tracking-wide text-chocolate">VEG</span>
+          <span className="text-[11px] font-extrabold tracking-wide text-chocolate">VEG</span>
           <span
-            className={`relative inline-flex h-5 w-10 items-center rounded-full border transition-colors duration-200 ${
-              vegMode ? 'border-emerald-700 bg-emerald-700' : 'border-softborder bg-white'
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 ${
+              vegMode ? 'bg-successgreen' : 'bg-revborder'
             }`}
           >
             <span
-              className={`inline-block h-3.5 w-3.5 rounded-full shadow-sm transition-transform duration-200 ${
-                vegMode ? 'translate-x-[21px] bg-white' : 'translate-x-[3px] bg-mocha/35'
+              className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                vegMode ? 'translate-x-[19px]' : 'translate-x-[3px]'
               }`}
             />
           </span>
         </button>
       </section>
 
-      {/* Promotional Hero Carousel (real backend banners only) */}
+      {/* Hero Promotional Banner Carousel (Dark Chocolate + #FDD103 Yellow Accent) */}
       {banner && (
         <section
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="relative overflow-hidden rounded-[30px] border border-softborder/90 bg-gradient-to-br from-[#FBF0D9] via-[#FFF6E5] to-[#F4D9A0]/85 p-5 shadow-soft sm:p-8 lg:p-10"
+          className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#2B1B13] via-[#3A241A] to-[#4A2F20] p-5 text-white shadow-soft sm:rounded-[30px] sm:p-8 lg:p-10"
         >
-          <div className="relative grid items-center gap-5 md:grid-cols-12 md:gap-8">
-            <div key={`copy-${banner.id}`} className="animate-page-enter z-10 space-y-2.5 md:col-span-6">
-              <span className="inline-flex items-center gap-1 rounded-full border border-amberbrand/25 bg-white/85 px-3 py-0.5 text-[11px] font-semibold text-mocha shadow-sm">
-                <Flame className="h-3 w-3 text-amberbrand" />
-                {banner.eyebrow}
+          {/* Real coupon max discount ribbon (never invented) */}
+          {highestOfferLabel && (
+            <div className="absolute right-4 top-0 z-20 rounded-b-xl bg-brandyellow px-3 py-2 text-center leading-tight text-chocolate shadow-md sm:right-6">
+              <div className="text-[9px] font-extrabold uppercase tracking-wider">Up to</div>
+              <div className="text-lg font-extrabold leading-none">
+                {highestOfferLabel.match(/\d+%/)?.[0]}
+              </div>
+              <div className="text-[9px] font-extrabold uppercase">OFF</div>
+            </div>
+          )}
+
+          <div className="relative grid items-center gap-4 md:grid-cols-12 md:gap-8">
+            <div key={`copy-${banner.id}`} className="animate-page-enter z-10 space-y-2.5 pr-12 md:col-span-6 md:pr-0">
+              <span className="inline-block rounded-full bg-brandyellow px-3 py-1 text-[11px] font-extrabold text-chocolate shadow-sm">
+                REVON Exclusive
               </span>
-              <h1 className="font-serif text-3xl font-bold leading-[1.06] tracking-[-0.02em] text-chocolate sm:text-5xl">
+              <h1 className="font-serif text-3xl font-bold leading-[1.08] tracking-[-0.015em] text-white sm:text-5xl">
                 {banner.title}
               </h1>
-              <p className="max-w-md text-xs leading-relaxed text-mocha sm:text-base">
+              <p className="max-w-md text-xs leading-relaxed text-lightyellow/90 sm:text-base">
                 {banner.subtitle}
               </p>
               <div className="pt-1">
-                <Link to={banner.cta_link} className="revon-btn-primary px-6 py-2.5 text-xs sm:text-sm">
+                <Link
+                  to={banner.cta_link}
+                  className="inline-flex items-center gap-2 rounded-full bg-brandyellow px-5 py-2.5 text-xs font-extrabold text-chocolate shadow-yellowglow transition hover:bg-white active:scale-95 sm:px-7 sm:py-3 sm:text-sm"
+                >
                   {banner.cta_text} <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </div>
+
             <div className="relative md:col-span-6">
-              <div className="relative aspect-[16/9] overflow-hidden rounded-[22px] border-4 border-white/85 bg-champagne/30 shadow-card">
+              <div className="relative aspect-[16/9] overflow-hidden rounded-[22px] border-2 border-brandyellow/40 bg-chocolate shadow-card">
                 {banners.map((b, idx) => {
                   const active = idx === activeSlide;
                   const imgProps = responsiveImgProps(
@@ -538,53 +650,36 @@ export function HomePage() {
           </div>
 
           {banners.length > 1 && (
-            <div className="mt-4 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                aria-label="Previous slide"
-                onClick={() => setActiveSlide((p) => (p - 1 + banners.length) % banners.length)}
-                className="hidden h-7 w-7 items-center justify-center rounded-full border border-softborder bg-white/90 text-chocolate sm:flex"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-1.5">
-                {banners.map((b, i) => (
-                  <button
-                    key={b.id}
-                    onClick={() => setActiveSlide(i)}
-                    aria-label={`Slide ${i + 1}`}
-                    className={`relative h-1.5 overflow-hidden rounded-full bg-mocha/20 transition-all duration-300 ${
-                      i === activeSlide ? 'w-8' : 'w-1.5'
-                    }`}
-                  >
-                    {i === activeSlide && (
-                      <span
-                        key={`p-${activeSlide}-${paused}`}
-                        className={`block h-full w-full bg-amberbrand ${paused ? '' : 'animate-slide-progress'}`}
-                      />
-                    )}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                aria-label="Next slide"
-                onClick={() => setActiveSlide((p) => (p + 1) % banners.length)}
-                className="hidden h-7 w-7 items-center justify-center rounded-full border border-softborder bg-white/90 text-chocolate sm:flex"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              {banners.map((b, i) => (
+                <button
+                  key={b.id}
+                  onClick={() => setActiveSlide(i)}
+                  aria-label={`Banner slide ${i + 1}`}
+                  className={`relative h-1.5 overflow-hidden rounded-full bg-white/30 transition-all duration-300 ${
+                    i === activeSlide ? 'w-8' : 'w-1.5'
+                  }`}
+                >
+                  {i === activeSlide && (
+                    <span
+                      key={`bp-${activeSlide}-${paused}`}
+                      className={`block h-full w-full bg-brandyellow ${paused ? '' : 'animate-slide-progress'}`}
+                    />
+                  )}
+                </button>
+              ))}
             </div>
           )}
         </section>
       )}
 
-      {/* Food Categories (Rounded Food-Image Thumbnails) */}
-      <section className="space-y-3">
-        <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
+      {/* Food Categories (rounded-square thumbnails + yellow active All / underline) */}
+      <section className="space-y-3.5">
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
           {(data?.categories || []).map((cat) => {
             const active = activeCat === cat.slug;
-            const thumb = CATEGORY_PHOTOS[cat.slug] || CATEGORY_PHOTOS.all;
+            const isAll = cat.slug === 'all';
+            const thumb = CATEGORY_PHOTOS[cat.slug] || CATEGORY_PHOTOS.biryani;
             return (
               <button
                 key={cat.id}
@@ -592,30 +687,38 @@ export function HomePage() {
                 className="group flex shrink-0 flex-col items-center gap-1.5 transition active:scale-95"
               >
                 <div
-                  className={`h-[68px] w-[68px] overflow-hidden rounded-full border-2 p-0.5 transition-all sm:h-[76px] sm:w-[76px] ${
-                    active
-                      ? 'border-amberbrand bg-champagne/60 shadow-card'
-                      : 'border-softborder bg-white group-hover:border-amberbrand/50'
+                  className={`flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-[18px] border transition-all sm:h-[74px] sm:w-[74px] ${
+                    isAll
+                      ? active
+                        ? 'border-brandyellow bg-brandyellow text-chocolate shadow-yellowglow'
+                        : 'border-revborder bg-lightyellow text-chocolate'
+                      : active
+                      ? 'border-2 border-brandyellow bg-lightyellow/70 p-0.5 shadow-card'
+                      : 'border-revborder bg-white p-0.5 group-hover:border-brandyellow'
                   }`}
                 >
-                  <img
-                    src={thumb}
-                    alt={cat.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full rounded-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
+                  {isAll ? (
+                    <LayoutGrid className="h-7 w-7" strokeWidth={2.2} />
+                  ) : (
+                    <img
+                      src={thumb}
+                      alt={cat.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full rounded-[14px] object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                  )}
                 </div>
                 <span
-                  className={`whitespace-nowrap text-[11px] transition ${
-                    active ? 'font-bold text-amberbrand' : 'font-medium text-chocolate'
+                  className={`whitespace-nowrap text-[11px] ${
+                    active ? 'font-extrabold text-chocolate' : 'font-semibold text-sectext'
                   }`}
                 >
                   {cat.name}
                 </span>
                 <span
-                  className={`h-0.5 rounded-full transition-all duration-200 ${
-                    active ? 'w-7 bg-amberbrand' : 'w-0 bg-transparent'
+                  className={`h-[3px] rounded-full transition-all duration-200 ${
+                    active ? 'w-7 bg-brandyellow' : 'w-0 bg-transparent'
                   }`}
                 />
               </button>
@@ -627,55 +730,71 @@ export function HomePage() {
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setFilterOpen(true)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold shadow-sm transition ${
               activeChips.length > 0 || activeCat !== 'all'
-                ? 'border-amberbrand bg-champagne/45 text-chocolate'
-                : 'border-softborder bg-white text-chocolate hover:border-amberbrand'
+                ? 'border-brandyellow bg-brandyellow text-chocolate'
+                : 'border-revborder bg-white text-chocolate hover:border-brandyellow'
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-amberbrand" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-chocolate" />
             Filters
-            {(activeChips.length > 0 || activeCat !== 'all') && (
-              <span className="rounded-full bg-amberbrand px-1.5 text-[10px] text-white">
-                {activeChips.length + (activeCat !== 'all' ? 1 : 0)}
-              </span>
-            )}
           </button>
 
-          {chips.map((chip) => {
-            const active = activeChips.includes(chip.id) || (chip.id === 'pure_veg' && vegMode);
+          {chips.map(({ id, label, icon: Icon }) => {
+            const active = activeChips.includes(id) || (id === 'pure_veg' && vegMode);
             return (
               <button
-                key={chip.id}
-                onClick={() => {
-                  if (chip.id === 'pure_veg') toggleVegMode();
-                  else toggleChip(chip.id);
-                }}
-                className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm transition active:scale-95 ${
+                key={id}
+                onClick={() => (id === 'pure_veg' ? toggleVegMode() : toggleChip(id))}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm transition active:scale-95 ${
                   active
-                    ? 'border-amberbrand bg-amberbrand text-white'
-                    : 'border-softborder bg-white text-chocolate hover:border-amberbrand/60'
+                    ? 'border-brandyellow bg-brandyellow font-bold text-chocolate'
+                    : 'border-revborder bg-white text-chocolate hover:border-brandyellow'
                 }`}
               >
-                {chip.id === 'near_fast' && <Zap className="mr-1 inline h-3 w-3" />}
-                {chip.label}
+                <Icon className={`h-3.5 w-3.5 ${active ? 'text-chocolate' : 'text-amberbrand'}`} />
+                {label}
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Recommended for You (live filtered grid — 2 cols mobile, 3–4 cols desktop) */}
+      {/* Four-Column Benefits Strip */}
+      <Reveal>
+        <section className="grid grid-cols-2 divide-y divide-revborder overflow-hidden rounded-[22px] border border-revborder bg-lightyellow/55 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          {[
+            { icon: Bike, title: 'Fast Delivery', sub: 'Fresh from local kitchens', to: '/discover?sort_by=fastest' },
+            {
+              icon: BadgePercent,
+              title: 'Best Offers',
+              sub: coupons.length > 0 ? `${coupons.length} live coupons` : 'Explore deals',
+              to: '/offers',
+            },
+            { icon: Crown, title: 'REVON Gold', sub: 'Extra benefits', to: '/account?view=gold' },
+            { icon: Gift, title: 'Refer & Earn', sub: 'Share invite code', to: '/account?view=rewards' },
+          ].map(({ icon: Icon, title, sub, to }) => (
+            <Link
+              key={title}
+              to={to}
+              className="flex flex-col items-center gap-1 px-3 py-3.5 text-center transition hover:bg-lightyellow/80"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-amberbrand shadow-sm">
+                <Icon className="h-4 w-4" />
+              </span>
+              <div className="text-xs font-extrabold text-chocolate">{title}</div>
+              <div className="text-[10px] font-medium text-sectext">{sub}</div>
+            </Link>
+          ))}
+        </section>
+      </Reveal>
+
+      {/* Recommended for You */}
       <Reveal>
         <section>
-          <SectionHeading
+          <SectionTitleRow
             title="Recommended for You"
-            subtitle={
-              activeCat !== 'all' || activeChips.length > 0 || vegMode
-                ? `Showing ${filteredRestaurants.length} matching kitchen(s)`
-                : 'Curated kitchens picked for speed & quality'
-            }
-            actionLabel={activeCat !== 'all' || activeChips.length > 0 ? 'Reset' : 'View All'}
+            subtitle="Curated restaurants based on your taste and orders"
             actionTo="/discover"
           />
           {filteredRestaurants.length === 0 ? (
@@ -691,13 +810,14 @@ export function HomePage() {
               }}
             />
           ) : (
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+            <div className="no-scrollbar -mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
               {filteredRestaurants.slice(0, 8).map((r) => (
-                <CompactRestaurantTile
+                <ReferenceRestaurantCard
                   key={r.id}
                   restaurant={r}
                   isFav={favourites.includes(r.id)}
                   onFav={toggleFavourite}
+                  compact
                 />
               ))}
             </div>
@@ -705,22 +825,72 @@ export function HomePage() {
         </section>
       </Reveal>
 
-      {/* Recently Ordered (real backend orders when logged in) */}
+      {/* Top Offers Just for You! Banner */}
+      <Reveal delayMs={40}>
+        <section className="flex flex-col items-center justify-between gap-4 overflow-hidden rounded-[26px] border border-brandyellow/50 bg-gradient-to-r from-lightyellow via-[#FFF7D6] to-brandyellow/45 p-5 shadow-card sm:flex-row sm:p-7">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brandyellow text-chocolate shadow-yellowglow">
+              <Gift className="h-7 w-7" />
+            </div>
+            <div>
+              <h2 className="font-serif text-xl font-bold text-chocolate sm:text-2xl">
+                Top Offers Just for You!
+              </h2>
+              <p className="text-xs font-medium text-sectext sm:text-sm">
+                Food • Combos • Verified Discounts
+              </p>
+            </div>
+          </div>
+          <Link to="/offers" className="revon-btn-dark shrink-0 px-6 py-2.5 text-xs sm:text-sm">
+            Explore Offers <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
+      </Reveal>
+
+      {/* Popular Dishes (Horizontal Scrollable Food Cards) */}
+      {popularDishes.length > 0 && (
+        <Reveal delayMs={40}>
+          <section>
+            <SectionTitleRow
+              title="Popular Dishes"
+              subtitle="Most loved dishes in your area"
+              actionTo="/discover"
+            />
+            <div className="no-scrollbar -mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:px-0">
+              {popularDishes.map((item) => (
+                <DishHorizontalCard
+                  key={item.id}
+                  item={item}
+                  isFav={savedDishes.includes(item.id)}
+                  onToggleFav={() =>
+                    setSavedDishes((prev) =>
+                      prev.includes(item.id) ? prev.filter((x) => x !== item.id) : [...prev, item.id]
+                    )
+                  }
+                  onAdd={handleAdd}
+                />
+              ))}
+            </div>
+          </section>
+        </Reveal>
+      )}
+
+      {/* Recently Ordered (real backend orders when signed in) */}
       {recentOrders.length > 0 && (
         <Reveal delayMs={40}>
           <section>
-            <SectionHeading
+            <SectionTitleRow
               title="Recently Ordered"
-              subtitle="Reorder your past favourites in one tap"
-              actionLabel="All Orders"
+              subtitle="Reorder your favourites in one tap"
               actionTo="/orders"
+              actionLabel="All Orders"
             />
             <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
               {recentOrders.map((order) => (
                 <Link
                   key={order.id}
                   to="/orders"
-                  className="flex min-w-[260px] shrink-0 items-center gap-3 rounded-2xl border border-softborder bg-white p-3 shadow-card transition hover:border-amberbrand"
+                  className="flex min-w-[260px] shrink-0 items-center gap-3 rounded-2xl border border-revborder bg-white p-3 shadow-card transition hover:border-brandyellow"
                 >
                   <img
                     src={optimizeImageUrl(order.restaurant_image, 240)}
@@ -732,11 +902,11 @@ export function HomePage() {
                     <div className="truncate text-sm font-bold text-chocolate">
                       {order.restaurant_name}
                     </div>
-                    <div className="truncate text-xs text-mocha">
+                    <div className="truncate text-xs text-sectext">
                       {order.items.map((i) => i.name).join(', ')}
                     </div>
-                    <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amberbrand">
-                      <RotateCcw className="h-3 w-3" /> Track / Reorder
+                    <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-amberbrand">
+                      <RotateCcw className="h-3 w-3" /> Reorder
                     </div>
                   </div>
                 </Link>
@@ -746,107 +916,19 @@ export function HomePage() {
         </Reveal>
       )}
 
-      {/* Popular Near You (horizontal compact row) */}
-      {popularNearYou.length > 0 && (
-        <Reveal delayMs={40}>
-          <section>
-            <SectionHeading
-              title="Popular Near You"
-              subtitle="Most ordered kitchens in your neighbourhood"
-              actionLabel="View All"
-              actionTo="/discover"
-            />
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
-              {popularNearYou.map((r) => (
-                <CompactRestaurantTile
-                  key={`pop-${r.id}`}
-                  restaurant={r}
-                  isFav={favourites.includes(r.id)}
-                  onFav={toggleFavourite}
-                />
-              ))}
-            </div>
-          </section>
-        </Reveal>
-      )}
-
-      {/* Under ₹200 (Real Backend Dishes <= ₹200) */}
-      {under200Dishes.length > 0 && (
-        <Reveal delayMs={40}>
-          <section>
-            <SectionHeading
-              title="Under ₹200"
-              subtitle="Pocket-friendly meals ready to order now"
-              actionLabel="Explore"
-              actionTo="/discover"
-            />
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
-              {under200Dishes.map((item) => (
-                <FoodCard key={`u200-${item.id}`} item={item} onAdd={handleAdd} />
-              ))}
-            </div>
-          </section>
-        </Reveal>
-      )}
-
-      {/* Best Offers (Coupons + Offer Restaurants) */}
-      {(coupons.length > 0 || bestOffersRest.length > 0) && (
-        <Reveal delayMs={40}>
-          <section className="space-y-4">
-            <SectionHeading
-              title="Best Offers"
-              subtitle="Verified savings from REVON & partner restaurants"
-              actionLabel="All Offers"
-              actionTo="/offers"
-            />
-            {coupons.length > 0 && (
-              <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-1">
-                {coupons.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex min-w-[250px] shrink-0 flex-col justify-between rounded-[22px] border border-softborder bg-white p-4 shadow-card"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-champagne/70 text-amberbrand">
-                        <TicketPercent className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-bold text-chocolate">{c.title}</div>
-                        <p className="line-clamp-1 text-xs text-mocha">{c.description}</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => copyCoupon(c.code)}
-                      className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-amberbrand/60 bg-cream px-3 py-1.5 text-xs font-bold text-chocolate hover:bg-champagne/45"
-                    >
-                      <span className="font-mono tracking-wider">{c.code}</span>
-                      <span className="inline-flex items-center gap-1 text-amberbrand">
-                        {copiedCode === c.code ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copiedCode === c.code ? 'Copied' : 'Copy'}
-                      </span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </Reveal>
-      )}
-
       {/* Top Rated Restaurants */}
-      {topRatedRest.length > 0 && (
+      {topRated.length > 0 && (
         <Reveal delayMs={40}>
           <section>
-            <SectionHeading
+            <SectionTitleRow
               title="Top Rated Restaurants"
-              subtitle="Highest guest-rated dining experiences"
-              actionLabel="View All"
+              subtitle="Highest guest ratings across the city"
               actionTo="/discover?sort_by=rating"
             />
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
-              {topRatedRest.map((r) => (
-                <CompactRestaurantTile
-                  key={`top-${r.id}`}
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+              {topRated.slice(0, 4).map((r) => (
+                <ReferenceRestaurantCard
+                  key={`tr-${r.id}`}
                   restaurant={r}
                   isFav={favourites.includes(r.id)}
                   onFav={toggleFavourite}
@@ -857,38 +939,70 @@ export function HomePage() {
         </Reveal>
       )}
 
-      {/* Popular Dishes */}
-      {popularDishes.length > 0 && (
+      {/* Best Sellers */}
+      {bestSellers.length > 0 && (
         <Reveal delayMs={40}>
           <section>
-            <SectionHeading
-              title="Popular Dishes"
-              subtitle="Trending dishes loved by REVON diners"
-              actionLabel="Explore All"
+            <SectionTitleRow
+              title="Best Sellers"
+              subtitle="Top-rated plates ordered again and again"
               actionTo="/discover"
             />
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
-              {popularDishes.map((item) => (
-                <FoodCard key={item.id} item={item} onAdd={handleAdd} />
+            <div className="no-scrollbar -mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:px-0">
+              {bestSellers.map((item) => (
+                <DishHorizontalCard
+                  key={`bs-${item.id}`}
+                  item={item}
+                  isFav={savedDishes.includes(item.id)}
+                  onToggleFav={() =>
+                    setSavedDishes((prev) =>
+                      prev.includes(item.id) ? prev.filter((x) => x !== item.id) : [...prev, item.id]
+                    )
+                  }
+                  onAdd={handleAdd}
+                />
               ))}
             </div>
           </section>
         </Reveal>
       )}
 
-      {/* Explore All Restaurants CTA */}
+      {/* Popular Near You */}
+      {popularNear.length > 0 && (
+        <Reveal delayMs={40}>
+          <section>
+            <SectionTitleRow
+              title="Popular Near You"
+              subtitle="Favourite kitchens around your delivery area"
+              actionTo="/discover"
+            />
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+              {popularNear.slice(0, 4).map((r) => (
+                <ReferenceRestaurantCard
+                  key={`pn-${r.id}`}
+                  restaurant={r}
+                  isFav={favourites.includes(r.id)}
+                  onFav={toggleFavourite}
+                />
+              ))}
+            </div>
+          </section>
+        </Reveal>
+      )}
+
+      {/* Explore More Restaurants */}
       <Reveal delayMs={40}>
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[28px] border border-softborder bg-white p-6 shadow-card">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[26px] border border-revborder bg-white p-6 shadow-card">
           <div>
             <h2 className="font-serif text-2xl font-bold text-chocolate">
-              Explore All Restaurants
+              Explore More Restaurants
             </h2>
-            <p className="text-sm text-mocha">
-              Browse all {allRestaurants.length} approved kitchens, dishes, and custom filters.
+            <p className="text-sm text-sectext">
+              Browse all {allRestaurants.length} approved kitchens and full menus.
             </p>
           </div>
-          <Link to="/discover" className="revon-btn-dark">
-            Browse All <ArrowRight className="h-4 w-4" />
+          <Link to="/discover" className="revon-btn-primary">
+            Explore All <ArrowRight className="h-4 w-4" />
           </Link>
         </section>
       </Reveal>
@@ -901,31 +1015,28 @@ export function HomePage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[30px] border border-softborder bg-cardlight p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[30px]"
+            className="w-full max-w-md rounded-t-[30px] border border-revborder bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[30px]"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold text-chocolate">Quick Filters</h3>
               <button onClick={() => setFilterOpen(false)}>
-                <X className="h-5 w-5 text-mocha" />
+                <X className="h-5 w-5 text-sectext" />
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {chips.map((chip) => {
-                const active = activeChips.includes(chip.id) || (chip.id === 'pure_veg' && vegMode);
+              {chips.map(({ id, label }) => {
+                const active = activeChips.includes(id) || (id === 'pure_veg' && vegMode);
                 return (
                   <button
-                    key={chip.id}
-                    onClick={() => {
-                      if (chip.id === 'pure_veg') toggleVegMode();
-                      else toggleChip(chip.id);
-                    }}
-                    className={`rounded-full border px-4 py-2 text-xs font-semibold ${
+                    key={id}
+                    onClick={() => (id === 'pure_veg' ? toggleVegMode() : toggleChip(id))}
+                    className={`rounded-full border px-4 py-2 text-xs font-bold ${
                       active
-                        ? 'border-amberbrand bg-amberbrand text-white'
-                        : 'border-softborder bg-white text-chocolate'
+                        ? 'border-brandyellow bg-brandyellow text-chocolate'
+                        : 'border-revborder bg-canvas text-chocolate'
                     }`}
                   >
-                    {chip.label}
+                    {label}
                   </button>
                 );
               })}
@@ -940,7 +1051,7 @@ export function HomePage() {
                 }}
                 className="revon-btn-outline flex-1 py-2.5 text-xs"
               >
-                Reset All
+                Reset
               </button>
               <button
                 onClick={() => setFilterOpen(false)}
@@ -956,16 +1067,16 @@ export function HomePage() {
       {/* Replace Cart Confirmation */}
       {conflictItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-chocolate/45 p-4 backdrop-blur-sm">
-          <div className="animate-page-enter w-full max-w-sm rounded-[28px] border border-softborder bg-cardlight p-6 shadow-soft">
+          <div className="animate-page-enter w-full max-w-sm rounded-[28px] border border-revborder bg-white p-6 shadow-soft">
             <h3 className="font-serif text-xl font-bold text-chocolate">Start a new cart?</h3>
-            <p className="mt-2 text-sm text-mocha">
+            <p className="mt-2 text-sm text-sectext">
               Your cart contains items from another restaurant. Replace it with{' '}
               <span className="font-semibold text-chocolate">{conflictItem.name}</span>?
             </p>
             <div className="mt-5 flex gap-3">
               <button
                 onClick={() => setConflictItem(null)}
-                className="flex-1 rounded-full border border-softborder py-2.5 text-sm font-semibold text-mocha"
+                className="revon-btn-outline flex-1 py-2.5 text-xs"
               >
                 Cancel
               </button>
@@ -975,7 +1086,7 @@ export function HomePage() {
                   setConflictItem(null);
                   showToast('Started a new cart', 'info');
                 }}
-                className="flex-1 rounded-full bg-amberbrand py-2.5 text-sm font-semibold text-white"
+                className="revon-btn-primary flex-1 py-2.5 text-xs"
               >
                 Replace Cart
               </button>

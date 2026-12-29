@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    background-color: #FFF9F0;
+    background-color: #FFFCF4;
     color: #38251D;
     font-family: 'Inter', system-ui, sans-serif;
     scroll-behavior: smooth;
@@ -13,11 +13,8 @@
 
   body {
     margin: 0;
-    background-color: #FFF9F0;
-    background-image:
-      radial-gradient(60rem 36rem at 10% -8%, rgba(244, 217, 160, 0.28), transparent 65%),
-      radial-gradient(50rem 32rem at 92% 4%, rgba(200, 121, 44, 0.08), transparent 60%);
-    background-repeat: no-repeat;
+    background-color: #FFFCF4;
+    overflow-x: hidden;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -30,25 +27,25 @@
 
 @layer components {
   .revon-input {
-    @apply w-full rounded-2xl border border-softborder bg-cream/75 px-4 py-3 text-sm text-chocolate placeholder:text-mocha/55 outline-none transition-colors duration-200 focus:border-amberbrand focus:bg-white focus:ring-2 focus:ring-champagne/65;
+    @apply w-full rounded-2xl border border-revborder bg-canvas px-4 py-3 text-sm text-chocolate placeholder:text-sectext/70 outline-none transition-colors duration-200 focus:border-brandyellow focus:bg-white focus:ring-2 focus:ring-lightyellow;
   }
 
   .revon-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-amberbrand px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(200,121,44,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[transform,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] hover:bg-chocolate hover:shadow-[0_14px_28px_-12px_rgba(56,37,29,0.42)] active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brandyellow px-6 py-3 text-sm font-bold text-chocolate shadow-yellowglow transition-[transform,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] hover:bg-chocolate hover:text-white active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .revon-btn-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-chocolate px-6 py-3 text-sm font-semibold text-cream shadow-[0_10px_24px_-10px_rgba(56,37,29,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] hover:bg-amberbrand active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-chocolate px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(56,37,29,0.45)] transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] hover:bg-brandyellow hover:text-chocolate active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .revon-btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-softborder bg-white px-5 py-2.5 text-sm font-semibold text-chocolate shadow-[0_2px_8px_-4px_rgba(56,37,29,0.08)] transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] hover:border-amberbrand hover:bg-cream active:translate-y-0 active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-revborder bg-white px-5 py-2.5 text-sm font-semibold text-chocolate shadow-[0_2px_8px_-4px_rgba(56,37,29,0.08)] transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] hover:border-brandyellow hover:bg-lightyellow/40 active:translate-y-0 active:scale-[0.97];
   }
 
   .revon-shimmer {
     position: relative;
     overflow: hidden;
-    background-color: #f4e6cc;
+    background-color: #f6ecc9;
   }
 
   .revon-shimmer::after {
@@ -58,9 +55,9 @@
     transform: translate3d(-100%, 0, 0);
     background: linear-gradient(
       90deg,
-      rgba(255, 253, 249, 0) 0%,
-      rgba(255, 253, 249, 0.58) 50%,
-      rgba(255, 253, 249, 0) 100%
+      rgba(255, 252, 244, 0) 0%,
+      rgba(255, 255, 255, 0.72) 50%,
+      rgba(255, 252, 244, 0) 100%
     );
     animation: revonShimmer 1.35s ease-in-out infinite;
   }
