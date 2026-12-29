@@ -2,10 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
-  ChefHat,
   ChevronDown,
   Crosshair,
-  Crown,
   Gift,
   Home,
   LayoutGrid,
@@ -13,6 +11,7 @@ import {
   Menu,
   Search,
   ShoppingBag,
+  Star,
   TicketPercent,
   User,
   X,
@@ -34,15 +33,35 @@ const SAVED_LOCATIONS = [
 
 export function RevonLogo() {
   return (
-    <Link to="/" className="group flex items-center gap-2">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-chocolate shadow-sm ring-1 ring-chocolate/10 transition group-hover:scale-105 sm:h-10 sm:w-10">
-        <ChefHat className="h-5 w-5 text-chocolate sm:h-6 sm:w-6" strokeWidth={2.2} />
-      </div>
+    <Link to="/" className="group flex shrink-0 items-center gap-1 sm:gap-2">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-105 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9">
+        <svg viewBox="0 0 40 40" className="h-7 w-7 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9" fill="none" aria-hidden="true">
+          <path
+            d="M11 23C7.2 22.6 4.5 19.6 4.5 16C4.5 12.2 7.5 9.2 11.2 9.1C12.7 5.8 16.1 3.5 20 3.5C23.9 3.5 27.3 5.8 28.8 9.1C32.5 9.2 35.5 12.2 35.5 16C35.5 19.6 32.8 22.6 29 23V28.5C29 30.1 27.7 31.4 26.1 31.4H13.9C12.3 31.4 11 30.1 11 28.5V23Z"
+            fill="#FFFFFF"
+            stroke="#38251D"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M12.5 27.2H27.5"
+            stroke="#F5A623"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M15.8 14.5C15.8 16.5 15.8 18 15.8 19.5M20 12.8V19.5M24.2 14.5V19.5"
+            stroke="#E9DDCC"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
       <div className="leading-none">
-        <div className="font-sans text-lg font-extrabold italic tracking-[0.04em] text-chocolate sm:text-xl">
+        <div className="font-sans text-[17px] font-black italic tracking-[0.01em] text-chocolate min-[400px]:text-[19px] sm:text-[22px]">
           REVON
         </div>
-        <div className="mt-0.5 whitespace-nowrap text-[9.5px] font-semibold tracking-wide text-chocolate/80 sm:text-[10px]">
+        <div className="mt-[2px] whitespace-nowrap text-[7.5px] font-semibold tracking-tight text-chocolate/85 min-[400px]:text-[8.5px] min-[400px]:tracking-[0.01em] sm:text-[10px]">
           Food • Delivery • Connected
         </div>
       </div>
@@ -150,25 +169,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
     item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
   );
 
-  const shortLocationTitle = deliveryAddress.includes(',')
-    ? deliveryAddress.split(',')[0].trim()
-    : 'Home';
+  const shortLocationTitle = (() => {
+    if (deliveryAddress.startsWith('GPS (')) return 'Current Location';
+    const first = deliveryAddress.split(',')[0]?.trim();
+    return first || 'Home';
+  })();
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-chocolate">
       {/* Primary Signature Yellow Header (#FDD103) */}
-      <header className="sticky top-0 z-40 bg-brandyellow shadow-[0_4px_18px_-8px_rgba(56,37,29,0.22)]">
-        <div className="mx-auto max-w-7xl px-3.5 pb-2.5 pt-2.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-5">
+      <header className="sticky top-0 z-40 rounded-b-[20px] bg-brandyellow shadow-[0_6px_20px_-10px_rgba(56,37,29,0.28)] sm:rounded-b-[24px]">
+        <div className="mx-auto max-w-7xl px-2.5 pb-2.5 pt-2 min-[400px]:px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-1 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-1 min-[400px]:gap-1.5 sm:gap-5">
               {/* Mobile hamburger menu */}
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open menu"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-chocolate transition hover:bg-white/40 md:hidden"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-chocolate transition hover:bg-white/40 min-[400px]:h-8 min-[400px]:w-8 md:hidden"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-[20px] w-[20px] min-[400px]:h-[22px] min-[400px]:w-[22px]" strokeWidth={2.4} />
               </button>
 
               <RevonLogo />
@@ -182,7 +203,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       key={item.to}
                       to={item.to}
                       aria-current={active ? 'page' : undefined}
-                      className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${active
+                      className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${active
                           ? 'bg-chocolate text-white shadow-sm'
                           : 'text-chocolate/85 hover:bg-white/50 hover:text-chocolate'
                         }`}
@@ -195,22 +216,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
 
             {/* Right Header Shortcuts */}
-            <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="relative flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 onClick={() => navigate('/account?view=gold')}
                 aria-label="REVON Gold"
-                className="hidden h-9 items-center gap-1 rounded-full bg-lightyellow px-2.5 text-[10px] font-extrabold uppercase tracking-wide text-chocolate shadow-sm ring-1 ring-chocolate/10 transition hover:bg-white active:scale-95 sm:inline-flex"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-[#E6B800]/60 bg-[#FFF3B0] px-1.5 text-[8.5px] font-extrabold uppercase tracking-wide text-chocolate shadow-[0_2px_6px_-3px_rgba(56,37,29,0.2)] transition hover:bg-white active:scale-95 min-[400px]:px-2 min-[400px]:text-[9px] sm:h-8 sm:px-2.5 sm:text-[10px]"
               >
-                <Crown className="h-3.5 w-3.5 fill-amberbrand text-amberbrand" />
-                <span>REVON Gold</span>
+                <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amberbrand/90 text-white min-[400px]:h-4 min-[400px]:w-4">
+                  <Star className="h-2.5 w-2.5 fill-white text-white" />
+                </span>
+                <span className="hidden sm:inline">REVON </span>
+                <span>Gold</span>
               </button>
 
               <button
                 onClick={() => navigate('/account?view=rewards')}
                 aria-label="Rewards and offers"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lightyellow text-chocolate shadow-sm ring-1 ring-chocolate/10 transition hover:bg-white active:scale-95"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF7CE] text-chocolate shadow-sm ring-1 ring-chocolate/5 transition hover:bg-white active:scale-95 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9"
               >
-                <Gift className="h-4 w-4 text-chocolate" />
+                <Gift className="h-[14px] w-[14px] text-chocolate min-[400px]:h-[15px] min-[400px]:w-[15px] sm:h-4 sm:w-4" strokeWidth={2.2} />
               </button>
 
               <button
@@ -219,11 +243,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   if (!notifOpen) loadNotifications();
                 }}
                 aria-label="Notifications"
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lightyellow text-chocolate shadow-sm ring-1 ring-chocolate/10 transition hover:bg-white active:scale-95"
+                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF7CE] text-chocolate shadow-sm ring-1 ring-chocolate/5 transition hover:bg-white active:scale-95 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9"
               >
-                <Bell className="h-4 w-4" />
+                <Bell className="h-[14px] w-[14px] min-[400px]:h-[15px] min-[400px]:w-[15px] sm:h-4 sm:w-4" strokeWidth={2.2} />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white ring-2 ring-brandyellow">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#FF4D2E] px-1 text-[9px] font-extrabold text-white ring-2 ring-brandyellow">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -232,14 +256,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => navigate('/account')}
                 aria-label="Account"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-chocolate shadow-sm ring-2 ring-white/80 transition hover:bg-lightyellow active:scale-95"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DCEBFF] text-[#165CC9] shadow-sm ring-2 ring-white transition hover:brightness-95 active:scale-95 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9"
               >
                 {user ? (
-                  <span className="text-xs font-extrabold text-chocolate">
+                  <span className="text-xs font-extrabold sm:text-sm">
                     {user.full_name.charAt(0).toUpperCase()}
                   </span>
                 ) : (
-                  <User className="h-4 w-4" />
+                  <User className="h-4 w-4" strokeWidth={2.4} />
                 )}
               </button>
 
@@ -312,33 +336,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* Location Card (shown prominently inside yellow header on Homepage & desktop) */}
-          <div className={`mt-2.5 flex items-center gap-2 ${isHome ? '' : 'hidden md:flex'}`}>
-            <button
-              onClick={() => setLocOpen(true)}
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-sm transition hover:bg-lightyellow/40 active:scale-[0.99]"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lightyellow text-chocolate">
-                <MapPin className="h-4 w-4 text-chocolate" />
-              </span>
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="flex items-center gap-1 text-xs font-bold text-chocolate sm:text-sm">
-                  <span className="truncate">{shortLocationTitle}</span>
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-sectext" />
+          {/* Unified White Location Card inside yellow header (Homepage & desktop) */}
+          <div className={`mt-2 ${isHome ? 'flex' : 'hidden md:flex'}`}>
+            <div className="flex w-full items-center overflow-hidden rounded-2xl bg-white shadow-[0_4px_14px_-6px_rgba(56,37,29,0.22)]">
+              <button
+                onClick={() => setLocOpen(true)}
+                className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left transition hover:bg-lightyellow/30 active:scale-[0.995]"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center text-chocolate">
+                  <MapPin className="h-5 w-5 fill-chocolate text-brandyellow" strokeWidth={2} />
+                </span>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <div className="flex items-center gap-1 text-[13px] font-extrabold text-chocolate sm:text-sm">
+                    <span className="truncate">{shortLocationTitle}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-chocolate/75" strokeWidth={2.5} />
+                  </div>
+                  <div className="truncate text-[10.5px] font-medium text-sectext sm:text-[11px]">
+                    {deliveryAddress}
+                  </div>
                 </div>
-                <div className="truncate text-[11px] font-medium text-sectext">
-                  {deliveryAddress}
-                </div>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={detectLocation}
-              aria-label="Use current GPS location"
-              className="flex h-[50px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-white text-chocolate shadow-sm transition hover:bg-lightyellow active:scale-95"
-            >
-              <Crosshair className="h-5 w-5" />
-            </button>
+              </button>
+              <span aria-hidden="true" className="h-7 w-px shrink-0 bg-revborder" />
+              <button
+                type="button"
+                onClick={detectLocation}
+                aria-label="Use current GPS location"
+                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center text-chocolate transition hover:bg-lightyellow/45 active:scale-95"
+              >
+                <Crosshair className="h-[19px] w-[19px]" strokeWidth={2.2} />
+              </button>
+            </div>
           </div>
         </div>
         <ScrollProgressBar />
@@ -347,7 +374,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content with GPU-composited page transition */}
       <main
         key={pathname}
-        className="animate-page-enter mx-auto w-full max-w-7xl flex-1 px-3.5 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-8 md:pb-14"
+        className="animate-page-enter mx-auto w-full max-w-7xl flex-1 px-3 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pt-4 lg:px-8 md:pb-14"
       >
         {children}
       </main>

@@ -9,6 +9,8 @@ import {
   Gift,
   Heart,
   LayoutGrid,
+  Leaf,
+  type LucideIcon,
   Mic,
   Plus,
   RotateCcw,
@@ -16,7 +18,6 @@ import {
   SlidersHorizontal,
   Star,
   Tag,
-  TicketPercent,
   Truck,
   X,
   Zap,
@@ -53,16 +54,16 @@ type QuickChip =
   | 'pure_veg';
 
 const SEARCH_SUGGESTIONS = [
-  'Search "Biryani, Pizza, Burgers..."',
-  'Search "Biryani"',
-  'Search "Pizza"',
-  'Search "Burgers"',
-  'Search "Chicken"',
+  'Search “Biryani, Pizza, Burgers...”',
+  'Search “Crispy Chicken”',
+  'Search “Masala Dosa”',
+  'Search “Wood-Fired Pizza”',
+  'Search “Hyderabadi Biryani”',
 ];
 
-const CATEGORY_PHOTOS: Record<string, string> = {
-  pizza: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=320&q=80',
-  burgers: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=320&q=80',
+const LOCAL_CATEGORY_ART: Record<string, string> = {
+  pizza: '/images/cat-pizza.jpg',
+  burgers: '/images/cat-burgers.jpg',
   biryani: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=320&q=80',
   'south-indian': 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=320&q=80',
   'north-indian': 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=320&q=80',
@@ -73,6 +74,8 @@ const CATEGORY_PHOTOS: Record<string, string> = {
   healthy: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=320&q=80',
   snacks: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=320&q=80',
 };
+
+const HERO_LOCAL_ART = ['/images/hero-biryani.jpg', '/images/hero-feast.jpg'];
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -85,6 +88,34 @@ interface SpeechRecognitionInstance {
 function formatCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
   return String(n);
+}
+
+function resolveHeroImage(banner: Banner, idx: number): { src: string; fallback: string } {
+  const title = banner.title.toLowerCase();
+  if (title.includes('biryani') || title.includes('motion')) {
+    return { src: '/images/hero-biryani.jpg', fallback: banner.image_url };
+  }
+  if (title.includes('crafted') || title.includes('burger') || title.includes('grill')) {
+    return { src: '/images/hero-feast.jpg', fallback: banner.image_url };
+  }
+  if (banner.image_url?.includes('unsplash.com') && HERO_LOCAL_ART[idx]) {
+    return { src: HERO_LOCAL_ART[idx], fallback: banner.image_url };
+  }
+  return { src: banner.image_url, fallback: HERO_LOCAL_ART[0] };
+}
+
+function SparkAccent({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 22"
+      className={`inline-block shrink-0 ${className}`}
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d="M5 10.5L13 3" stroke="#FDD103" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M8.5 16L19.5 14" stroke="#FDD103" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function SectionTitleRow({
@@ -101,27 +132,26 @@ function SectionTitleRow({
   accent?: boolean;
 }) {
   return (
-    <div className="mb-3.5 flex items-end justify-between gap-3">
-      <div>
+    <div className="mb-2.5 flex items-end justify-between gap-2 sm:mb-3.5">
+      <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <h2 className="text-lg font-extrabold tracking-[-0.015em] text-chocolate sm:text-xl">
+          <h2 className="text-[17px] font-black leading-tight tracking-[-0.02em] text-chocolate sm:text-[22px]">
             {title}
           </h2>
-          {accent && (
-            <span aria-hidden="true" className="inline-flex flex-col gap-0.5">
-              <span className="h-[3px] w-3 -rotate-[25deg] rounded-full bg-brandyellow" />
-              <span className="h-[3px] w-2 rotate-[12deg] rounded-full bg-brandyellow" />
-            </span>
-          )}
+          {accent && <SparkAccent className="-mt-2 h-4 w-4 sm:h-5 sm:w-5" />}
         </div>
-        {subtitle && <p className="mt-0.5 text-xs text-sectext">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-0.5 truncate text-[11px] font-medium text-sectext sm:text-xs">
+            {subtitle}
+          </p>
+        )}
       </div>
       {actionTo && (
         <Link
           to={actionTo}
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-amberbrand transition hover:text-chocolate sm:text-sm"
+          className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-extrabold text-[#C99600] transition hover:text-chocolate sm:gap-1 sm:text-sm"
         >
-          {actionLabel} <ArrowRight className="h-3.5 w-3.5" />
+          {actionLabel} <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
         </Link>
       )}
     </div>
@@ -144,17 +174,17 @@ function ReferenceRestaurantCard({
   const imgProps = responsiveImgProps(
     restaurant.cover_image,
     [420, 720, 1080],
-    '(max-width: 640px) 68vw, (max-width: 1024px) 34vw, 25vw'
+    compact ? '(max-width: 640px) 46vw, 280px' : '(max-width: 640px) 48vw, (max-width: 1024px) 33vw, 25vw'
   );
 
   return (
     <div
-      className={`group relative flex flex-col overflow-hidden rounded-[22px] border border-revborder bg-white shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-soft ${
-        compact ? 'w-[220px] shrink-0 sm:w-auto' : 'h-full'
+      className={`group relative flex flex-col overflow-hidden rounded-[18px] border border-revborder/90 bg-white shadow-[0_6px_18px_-8px_rgba(56,37,29,0.16)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-soft ${
+        compact ? 'w-[164px] shrink-0 snap-start sm:w-auto' : 'h-full'
       }`}
     >
       <Link to={`/restaurant/${restaurant.slug}`} className="flex flex-1 flex-col">
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-lightyellow/35">
+        <div className="relative aspect-[16/11] w-full overflow-hidden bg-lightyellow/35 sm:aspect-[4/3]">
           <img
             {...imgProps}
             alt={restaurant.name}
@@ -163,44 +193,48 @@ function ReferenceRestaurantCard({
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
           />
           {restaurant.offer_text && restaurant.is_open && (
-            <span className="absolute left-2.5 top-2.5 max-w-[72%] truncate rounded-md bg-brandyellow px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-tight text-chocolate shadow-sm">
+            <span className="absolute left-2 top-2 max-w-[72%] truncate rounded-md bg-brandyellow px-1.5 py-[2px] text-[9.5px] font-black uppercase tracking-tight text-chocolate shadow-sm sm:px-2 sm:py-0.5 sm:text-[10px]">
               {restaurant.offer_text}
             </span>
           )}
           {!restaurant.is_open && (
-            <div className="absolute inset-0 flex items-center justify-center bg-chocolate/50 backdrop-blur-[1px]">
-              <span className="rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase text-chocolate">
+            <div className="absolute inset-0 flex items-center justify-center bg-chocolate/55 backdrop-blur-[1px]">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase text-chocolate">
                 Closed
               </span>
             </div>
           )}
         </div>
 
-        <div className="flex flex-1 flex-col p-3">
+        <div className="flex flex-1 flex-col p-2.5 sm:p-3">
           {/* Rating + Review Count + ETA Row */}
-          <div className="flex items-center gap-1.5 text-[11px] tabular-nums text-sectext">
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-successgreen px-1.5 py-0.5 text-[10px] font-bold text-white">
+          <div className="flex items-center gap-1 text-[10px] tabular-nums text-sectext sm:gap-1.5 sm:text-[11px]">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-successgreen px-1.5 py-[1.5px] text-[9.5px] font-bold text-white sm:text-[10px]">
               <Star className="h-2.5 w-2.5 fill-white text-white" />
               {restaurant.rating.toFixed(1)}
             </span>
-            <span className="text-[10px] text-sectext/80">
+            <span className="shrink-0 text-[9.5px] font-medium text-sectext/85 sm:text-[10.5px]">
               ({formatCount(restaurant.review_count)})
             </span>
-            <span className="text-revborder">|</span>
-            <span className="inline-flex min-w-0 items-center gap-0.5 truncate text-[10px] font-medium">
-              <Clock className="h-3 w-3 shrink-0 text-sectext/70" />
-              {restaurant.delivery_time_min}–{restaurant.delivery_time_max} mins
+            <span className="hidden text-revborder sm:inline">|</span>
+            <span className="ml-auto inline-flex min-w-0 items-center gap-0.5 truncate text-[9.5px] font-semibold text-chocolate/75 sm:ml-0 sm:text-[10.5px]">
+              <Clock className="h-2.5 w-2.5 shrink-0 text-sectext/70 sm:h-3 sm:w-3" />
+              {restaurant.delivery_time_min}–{restaurant.delivery_time_max}m
             </span>
           </div>
 
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <h3 className="truncate text-sm font-extrabold text-chocolate">{restaurant.name}</h3>
+          <div className="mt-1 flex items-center gap-1">
+            <h3 className="truncate text-[12.5px] font-extrabold leading-tight text-chocolate sm:text-[14px]">
+              {restaurant.name}
+            </h3>
             {restaurant.is_veg_only && <VegBadge isVeg size="sm" />}
           </div>
-          <p className="truncate text-[11px] text-sectext">{restaurant.cuisines}</p>
+          <p className="mt-[1px] truncate text-[10px] font-medium text-sectext sm:text-[11px]">
+            {restaurant.cuisines}
+          </p>
 
-          <div className="mt-auto flex items-center gap-1.5 pt-2.5 text-[11px] font-bold">
-            <Bike className="h-3.5 w-3.5 shrink-0 text-amberbrand" />
+          <div className="mt-auto flex items-center gap-1 pt-1.5 text-[10.5px] font-bold sm:gap-1.5 sm:pt-2 sm:text-[11.5px]">
+            <Bike className="h-3.5 w-3.5 shrink-0 text-[#D99100]" strokeWidth={2.4} />
             {isFree ? (
               <span className="text-successgreen">Free Delivery</span>
             ) : (
@@ -213,9 +247,9 @@ function ReferenceRestaurantCard({
       <button
         onClick={() => onFav(restaurant.id)}
         aria-label={isFav ? 'Remove favourite' : 'Save favourite'}
-        className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-chocolate/45 text-white backdrop-blur-sm transition hover:bg-chocolate/70 active:scale-90"
+        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-chocolate/50 text-white backdrop-blur-sm transition hover:bg-chocolate/75 active:scale-90 sm:h-8 sm:w-8"
       >
-        <Heart className={`h-4 w-4 ${isFav ? 'fill-red-500 text-red-500' : ''}`} />
+        <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isFav ? 'fill-red-500 text-red-500' : ''}`} />
       </button>
     </div>
   );
@@ -235,7 +269,7 @@ function DishHorizontalCard({
   const price = item.discount_price ?? item.price;
   const imgProps = responsiveImgProps(item.image_url, [320, 560, 840], '180px');
   return (
-    <div className="group flex w-[162px] shrink-0 flex-col overflow-hidden rounded-[20px] border border-revborder bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-soft sm:w-[190px]">
+    <div className="group flex w-[122px] shrink-0 snap-start flex-col overflow-hidden rounded-[18px] border border-revborder/90 bg-white shadow-[0_5px_14px_-8px_rgba(56,37,29,0.16)] transition hover:-translate-y-0.5 hover:shadow-soft sm:w-[178px]">
       <div className="relative aspect-square w-full overflow-hidden bg-lightyellow/30">
         <img
           {...imgProps}
@@ -244,39 +278,89 @@ function DishHorizontalCard({
           decoding="async"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <span className="absolute left-2 top-2">
+        <span className="absolute left-1.5 top-1.5 sm:left-2 sm:top-2">
           <VegBadge isVeg={item.is_veg} size="sm" />
         </span>
         <button
           onClick={onToggleFav}
           aria-label="Favourite dish"
-          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-chocolate/45 text-white backdrop-blur-sm active:scale-90"
+          className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-chocolate/50 text-white backdrop-blur-sm active:scale-90 sm:right-2 sm:top-2 sm:h-7 sm:w-7"
         >
-          <Heart className={`h-3.5 w-3.5 ${isFav ? 'fill-brandyellow text-brandyellow' : ''}`} />
+          <Heart className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${isFav ? 'fill-brandyellow text-brandyellow' : ''}`} />
         </button>
       </div>
-      <div className="flex flex-1 flex-col p-2.5">
-        <h3 className="line-clamp-1 text-xs font-bold text-chocolate sm:text-sm">{item.name}</h3>
-        <p className="truncate text-[11px] text-sectext">{item.restaurant_name}</p>
-        <div className="mt-auto flex items-center justify-between pt-2">
-          <div>
-            <div className="text-xs font-extrabold tabular-nums text-chocolate sm:text-sm">
+      <div className="flex flex-1 flex-col p-2 sm:p-2.5">
+        <h3 className="line-clamp-1 text-[11px] font-extrabold text-chocolate sm:text-[13px]">
+          {item.name}
+        </h3>
+        <p className="truncate text-[9.5px] font-medium text-sectext sm:text-[11px]">
+          {item.restaurant_name}
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-1 pt-1.5 sm:pt-2">
+          <div className="leading-tight">
+            <div className="text-[11.5px] font-black tabular-nums text-chocolate sm:text-[13.5px]">
               ₹{price.toFixed(0)}
             </div>
-            <div className="inline-flex items-center gap-0.5 text-[10px] font-semibold tabular-nums text-sectext">
+            <div className="inline-flex items-center gap-0.5 text-[9.5px] font-bold tabular-nums text-sectext">
               <Star className="h-2.5 w-2.5 fill-brandyellow text-brandyellow" />
               {item.rating.toFixed(1)}
             </div>
           </div>
           <button
             onClick={() => onAdd(item)}
-            className="inline-flex items-center gap-0.5 rounded-full bg-brandyellow px-2.5 py-1 text-[11px] font-bold text-chocolate shadow-sm transition hover:bg-chocolate hover:text-white active:scale-95"
+            aria-label={`Add ${item.name}`}
+            className="inline-flex h-6 items-center gap-0.5 rounded-full bg-brandyellow px-2 text-[10px] font-extrabold text-chocolate shadow-sm transition hover:bg-chocolate hover:text-white active:scale-95 sm:h-7 sm:px-2.5 sm:text-[11px]"
           >
-            <Plus className="h-3 w-3" /> Add
+            <Plus className="h-3 w-3" strokeWidth={2.8} /> Add
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+function CategoryThumbnail({ slug, name }: { slug: string; name: string }) {
+  const src = LOCAL_CATEGORY_ART[slug] || LOCAL_CATEGORY_ART.biryani;
+  return (
+    <img
+      src={src}
+      alt={name}
+      loading="lazy"
+      decoding="async"
+      className="h-full w-full rounded-[12px] object-cover transition-transform duration-500 group-hover:scale-110"
+    />
+  );
+}
+
+function HeroSlideImage({
+  banner,
+  idx,
+  active,
+}: {
+  banner: Banner;
+  idx: number;
+  active: boolean;
+}) {
+  const resolved = resolveHeroImage(banner, idx);
+  const [src, setSrc] = useState(resolved.src);
+  useEffect(() => {
+    setSrc(resolved.src);
+  }, [resolved.src]);
+
+  return (
+    <img
+      src={src}
+      alt={banner.title}
+      loading={idx === 0 ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={idx === 0 ? 'high' : 'auto'}
+      onError={() => {
+        if (src !== resolved.fallback) setSrc(resolved.fallback);
+      }}
+      className={`absolute inset-0 h-full w-full object-cover object-right transition-opacity duration-700 ${
+        active ? 'animate-ken-burns opacity-100' : 'opacity-0'
+      }`}
+    />
   );
 }
 
@@ -453,7 +537,6 @@ export function HomePage() {
     [data?.popular_items, effectiveVeg]
   );
 
-  // Deduplicate restaurant lists across sections where enough records exist
   const recommendedIds = new Set(filteredRestaurants.slice(0, 3).map((r) => r.id));
   const topRated = useMemo(
     () =>
@@ -473,33 +556,39 @@ export function HomePage() {
     [popularDishes]
   );
 
-  const highestOfferLabel = useMemo(() => {
+  const highestOfferPct = useMemo(() => {
     const maxPct = coupons.reduce(
       (max, c) => (c.discount_type === 'PERCENT' ? Math.max(max, c.discount_value) : max),
       0
     );
-    return maxPct > 0 ? `UP TO ${Math.round(maxPct)}% OFF` : '';
+    return maxPct > 0 ? Math.round(maxPct) : null;
   }, [coupons]);
 
-  const chips: { id: QuickChip; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'near_fast', label: 'Near & Fast', icon: Zap },
-    { id: 'top_rated', label: 'Top Rated', icon: Star },
-    { id: 'under_200', label: 'Under ₹200', icon: Tag },
-    { id: 'offers', label: 'Offers', icon: BadgePercent },
-    { id: 'free_delivery', label: 'Free Delivery', icon: Truck },
-    { id: 'pure_veg', label: 'Pure Veg', icon: TicketPercent },
+  const chips: {
+    id: QuickChip;
+    label: string;
+    icon: LucideIcon;
+    fillClass: string;
+  }[] = [
+    { id: 'near_fast', label: 'Near & Fast', icon: Zap, fillClass: 'fill-brandyellow text-[#D99B00]' },
+    { id: 'top_rated', label: 'Top Rated', icon: Star, fillClass: 'fill-brandyellow text-[#D99B00]' },
+    { id: 'under_200', label: 'Under ₹200', icon: Tag, fillClass: 'fill-brandyellow text-[#D99B00]' },
+    { id: 'offers', label: 'Offers', icon: BadgePercent, fillClass: 'fill-brandyellow/30 text-[#C98A00]' },
+    { id: 'free_delivery', label: 'Free Delivery', icon: Truck, fillClass: 'fill-brandyellow/30 text-[#D99B00]' },
+    { id: 'pure_veg', label: 'Pure Veg', icon: Leaf, fillClass: 'fill-successgreen/20 text-successgreen' },
   ];
 
   if (loading) {
     return (
-      <div className="space-y-5 py-1">
-        <div className="revon-shimmer h-12 rounded-full" />
-        <div className="revon-shimmer h-52 rounded-[26px] sm:h-68" />
-        <div className="flex gap-3 overflow-hidden">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <div key={n} className="revon-shimmer h-20 w-20 shrink-0 rounded-2xl" />
+      <div className="space-y-4 py-1">
+        <div className="revon-shimmer h-[46px] rounded-full" />
+        <div className="revon-shimmer h-[196px] rounded-[22px] sm:h-[268px]" />
+        <div className="flex gap-2.5 overflow-hidden">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="revon-shimmer h-16 w-16 shrink-0 rounded-2xl" />
           ))}
         </div>
+        <div className="revon-shimmer h-16 rounded-2xl" />
         <RestaurantSkeletonGrid count={4} />
       </div>
     );
@@ -525,145 +614,156 @@ export function HomePage() {
   };
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-4 sm:space-y-6">
       {error && <ErrorBanner message={error} onRetry={loadAll} />}
 
-      {/* Search Bar + Voice Search + VEG Mode Toggle */}
-      <section className="flex items-center gap-2.5">
-        <form
-          onSubmit={handleSearch}
-          className="flex flex-1 items-center gap-2.5 rounded-full border border-revborder bg-white px-4 py-2.5 shadow-card transition focus-within:border-brandyellow focus-within:ring-2 focus-within:ring-lightyellow sm:py-3"
-        >
-          <Search className="h-5 w-5 shrink-0 text-amberbrand" />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={SEARCH_SUGGESTIONS[placeholderIdx]}
-            className="w-full bg-transparent text-sm text-chocolate placeholder:text-sectext/70 outline-none"
-          />
-          {searchQuery && (
-            <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
-              <X className="h-4 w-4 text-sectext" />
-            </button>
-          )}
-          {hasSpeechApi && (
-            <button
-              type="button"
-              onClick={startVoiceSearch}
-              aria-label="Voice search"
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition ${
-                listening ? 'bg-brandyellow text-chocolate' : 'text-amberbrand hover:bg-lightyellow/60'
+      {/* Unified Rounded Search Bar + Voice Mic + VEG Mode Toggle */}
+      <section>
+        <div className="flex h-[46px] items-center rounded-full border border-revborder/90 bg-white pl-3.5 pr-2.5 shadow-[0_6px_20px_-8px_rgba(56,37,29,0.16)] transition focus-within:border-brandyellow focus-within:ring-2 focus-within:ring-lightyellow sm:h-[52px] sm:pl-4 sm:pr-3.5">
+          <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+            <Search className="h-[19px] w-[19px] shrink-0 text-[#E5B200] sm:h-5 sm:w-5" strokeWidth={2.7} />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={SEARCH_SUGGESTIONS[placeholderIdx]}
+              className="w-full min-w-0 bg-transparent text-[13px] font-medium text-chocolate placeholder:text-sectext/75 outline-none sm:text-sm"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
+                <X className="h-4 w-4 text-sectext" />
+              </button>
+            )}
+            {hasSpeechApi && (
+              <button
+                type="button"
+                onClick={startVoiceSearch}
+                aria-label="Voice search"
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition ${
+                  listening
+                    ? 'bg-brandyellow text-chocolate'
+                    : 'text-[#E5B200] hover:bg-lightyellow/60'
+                }`}
+              >
+                <Mic className="h-[18px] w-[18px]" strokeWidth={2.5} />
+              </button>
+            )}
+          </form>
+
+          <span aria-hidden="true" className="mx-2 h-6 w-px shrink-0 bg-revborder sm:mx-3" />
+
+          <button
+            type="button"
+            onClick={toggleVegMode}
+            aria-pressed={vegMode}
+            className="flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-0.5 pr-0.5 transition active:scale-95 sm:gap-2"
+          >
+            <span className="text-[11px] font-black tracking-wide text-chocolate sm:text-xs">
+              VEG
+            </span>
+            <span
+              className={`relative inline-flex h-[19px] w-[34px] items-center rounded-full transition-colors duration-200 sm:h-[21px] sm:w-[38px] ${
+                vegMode ? 'bg-successgreen' : 'bg-[#D5CCC0]'
               }`}
             >
-              <Mic className="h-4 w-4" />
-            </button>
-          )}
-        </form>
-
-        <button
-          type="button"
-          onClick={toggleVegMode}
-          aria-pressed={vegMode}
-          className="flex shrink-0 items-center gap-2 rounded-full border border-revborder bg-white px-3 py-2.5 shadow-card transition hover:border-successgreen/60 sm:py-3"
-        >
-          <span className="text-[11px] font-extrabold tracking-wide text-chocolate">VEG</span>
-          <span
-            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 ${
-              vegMode ? 'bg-successgreen' : 'bg-revborder'
-            }`}
-          >
-            <span
-              className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                vegMode ? 'translate-x-[19px]' : 'translate-x-[3px]'
-              }`}
-            />
-          </span>
-        </button>
+              <span
+                className={`inline-block h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform duration-200 sm:h-[16px] sm:w-[16px] ${
+                  vegMode ? 'translate-x-[17px] sm:translate-x-[19px]' : 'translate-x-[2.5px]'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </section>
 
-      {/* Hero Promotional Banner Carousel (Dark Chocolate + #FDD103 Yellow Accent) */}
+      {/* Full-Bleed Landscape Dark Chocolate Hero Promotional Carousel */}
       {banner && (
-        <section
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#2B1B13] via-[#3A241A] to-[#4A2F20] p-5 text-white shadow-soft sm:rounded-[30px] sm:p-8 lg:p-10"
-        >
-          {/* Real coupon max discount ribbon (never invented) */}
-          {highestOfferLabel && (
-            <div className="absolute right-4 top-0 z-20 rounded-b-xl bg-brandyellow px-3 py-2 text-center leading-tight text-chocolate shadow-md sm:right-6">
-              <div className="text-[9px] font-extrabold uppercase tracking-wider">Up to</div>
-              <div className="text-lg font-extrabold leading-none">
-                {highestOfferLabel.match(/\d+%/)?.[0]}
-              </div>
-              <div className="text-[9px] font-extrabold uppercase">OFF</div>
-            </div>
-          )}
+        <section>
+          <div
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            className="relative h-[190px] w-full overflow-hidden rounded-[22px] bg-[#241108] text-white shadow-[0_14px_30px_-14px_rgba(38,19,10,0.5)] sm:h-[250px] sm:rounded-[26px] lg:h-[296px]"
+          >
+            {/* Full-bleed Studio Photography */}
+            {banners.map((b, idx) => (
+              <HeroSlideImage key={b.id} banner={b} idx={idx} active={idx === activeSlide} />
+            ))}
 
-          <div className="relative grid items-center gap-4 md:grid-cols-12 md:gap-8">
-            <div key={`copy-${banner.id}`} className="animate-page-enter z-10 space-y-2.5 pr-12 md:col-span-6 md:pr-0">
-              <span className="inline-block rounded-full bg-brandyellow px-3 py-1 text-[11px] font-extrabold text-chocolate shadow-sm">
-                REVON Exclusive
-              </span>
-              <h1 className="font-serif text-3xl font-bold leading-[1.08] tracking-[-0.015em] text-white sm:text-5xl">
+            {/* Seamless Left-to-Right Dark Espresso Fade Scrim (guarantees ultra-crisp white copy) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#211007] via-[#2A140A]/85 via-[52%] to-transparent sm:via-[46%]"
+            />
+
+            {/* Hanging Yellow Discount Ribbon (real max coupon % only — never invented) */}
+            {highestOfferPct && (
+              <div
+                style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%)' }}
+                className="absolute right-3 top-0 z-20 flex w-[50px] flex-col items-center bg-brandyellow pb-3.5 pt-2 text-center leading-none text-chocolate shadow-md sm:right-6 sm:w-[66px] sm:pb-4 sm:pt-2.5"
+              >
+                <span className="text-[7.5px] font-black uppercase tracking-wider sm:text-[9px]">
+                  UP TO
+                </span>
+                <span className="mt-0.5 text-[18px] font-black tracking-tight sm:text-[24px]">
+                  {highestOfferPct}
+                  <sup className="text-[9px] font-black sm:text-[11px]">%</sup>
+                </span>
+                <span className="text-[8px] font-black uppercase tracking-wide sm:text-[10px]">
+                  OFF
+                </span>
+              </div>
+            )}
+
+            {/* Left Promotional Copy */}
+            <div
+              key={`copy-${banner.id}`}
+              className="animate-page-enter relative z-10 flex h-full w-[62%] flex-col justify-center px-4 py-3 sm:w-[54%] sm:px-8 lg:px-11"
+            >
+              <div className="flex items-center gap-2">
+                <span className="inline-block w-fit rounded-full bg-brandyellow px-2.5 py-[3px] text-[9.5px] font-extrabold text-chocolate shadow-sm sm:px-3 sm:py-1 sm:text-[11px]">
+                  REVON Exclusive
+                </span>
+                <SparkAccent className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+              </div>
+
+              <h1 className="mt-1.5 font-sans text-[23px] font-black leading-[1.03] tracking-[-0.03em] text-white sm:mt-2.5 sm:text-[38px] lg:text-[46px]">
                 {banner.title}
               </h1>
-              <p className="max-w-md text-xs leading-relaxed text-lightyellow/90 sm:text-base">
+
+              <p className="mt-1.5 line-clamp-2 max-w-[205px] text-[10.5px] font-medium leading-[1.3] text-white/90 sm:mt-2 sm:max-w-sm sm:text-[13.5px]">
                 {banner.subtitle}
               </p>
-              <div className="pt-1">
+
+              <div className="mt-2.5 sm:mt-4">
                 <Link
                   to={banner.cta_link}
-                  className="inline-flex items-center gap-2 rounded-full bg-brandyellow px-5 py-2.5 text-xs font-extrabold text-chocolate shadow-yellowglow transition hover:bg-white active:scale-95 sm:px-7 sm:py-3 sm:text-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brandyellow px-3.5 py-1.5 text-[11px] font-black text-chocolate shadow-yellowglow transition hover:bg-white active:scale-95 sm:px-6 sm:py-2.5 sm:text-[13px]"
                 >
-                  {banner.cta_text} <ArrowRight className="h-4 w-4" />
+                  {banner.cta_text} <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.8} />
                 </Link>
-              </div>
-            </div>
-
-            <div className="relative md:col-span-6">
-              <div className="relative aspect-[16/9] overflow-hidden rounded-[22px] border-2 border-brandyellow/40 bg-chocolate shadow-card">
-                {banners.map((b, idx) => {
-                  const active = idx === activeSlide;
-                  const imgProps = responsiveImgProps(
-                    b.image_url,
-                    [720, 1280, 1920],
-                    '(max-width: 768px) 92vw, 48vw'
-                  );
-                  return (
-                    <img
-                      key={b.id}
-                      {...imgProps}
-                      alt={b.title}
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      fetchPriority={idx === 0 ? 'high' : 'auto'}
-                      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-                        active ? 'animate-ken-burns opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                  );
-                })}
               </div>
             </div>
           </div>
 
+          {/* Pagination Dots Placed BELOW Hero Banner */}
           {banners.length > 1 && (
-            <div className="mt-4 flex items-center justify-center gap-2">
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:mt-3">
               {banners.map((b, i) => (
                 <button
                   key={b.id}
                   onClick={() => setActiveSlide(i)}
                   aria-label={`Banner slide ${i + 1}`}
-                  className={`relative h-1.5 overflow-hidden rounded-full bg-white/30 transition-all duration-300 ${
-                    i === activeSlide ? 'w-8' : 'w-1.5'
+                  className={`relative h-[5px] overflow-hidden rounded-full transition-all duration-300 sm:h-1.5 ${
+                    i === activeSlide ? 'w-5 bg-[#E6D9BE] sm:w-7' : 'w-[5px] bg-[#E6D9BE] sm:w-1.5'
                   }`}
                 >
                   {i === activeSlide && (
                     <span
                       key={`bp-${activeSlide}-${paused}`}
-                      className={`block h-full w-full bg-brandyellow ${paused ? '' : 'animate-slide-progress'}`}
+                      className={`block h-full w-full rounded-full bg-brandyellow ${
+                        paused ? '' : 'animate-slide-progress'
+                      }`}
                     />
                   )}
                 </button>
@@ -673,45 +773,38 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Food Categories (rounded-square thumbnails + yellow active All / underline) */}
-      <section className="space-y-3.5">
-        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+      {/* Food Categories (Clean White Studio Cutout Thumbnails + Solid Yellow All) */}
+      <section className="space-y-3">
+        <div className="no-scrollbar -mx-3 flex gap-2.5 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:gap-4 sm:px-0">
           {(data?.categories || []).map((cat) => {
             const active = activeCat === cat.slug;
             const isAll = cat.slug === 'all';
-            const thumb = CATEGORY_PHOTOS[cat.slug] || CATEGORY_PHOTOS.biryani;
             return (
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.slug)}
-                className="group flex shrink-0 flex-col items-center gap-1.5 transition active:scale-95"
+                className="group flex w-[56px] shrink-0 flex-col items-center gap-1 transition active:scale-95 sm:w-[70px]"
               >
                 <div
-                  className={`flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-[18px] border transition-all sm:h-[74px] sm:w-[74px] ${
+                  className={`flex h-[56px] w-[56px] items-center justify-center overflow-hidden rounded-[15px] transition-all sm:h-[68px] sm:w-[68px] sm:rounded-[18px] ${
                     isAll
                       ? active
-                        ? 'border-brandyellow bg-brandyellow text-chocolate shadow-yellowglow'
-                        : 'border-revborder bg-lightyellow text-chocolate'
+                        ? 'bg-brandyellow text-chocolate shadow-[0_6px_14px_-6px_rgba(253,209,3,0.9)]'
+                        : 'border border-revborder bg-lightyellow text-chocolate shadow-sm'
                       : active
-                      ? 'border-2 border-brandyellow bg-lightyellow/70 p-0.5 shadow-card'
-                      : 'border-revborder bg-white p-0.5 group-hover:border-brandyellow'
+                      ? 'border-2 border-brandyellow bg-white p-0.5 shadow-[0_6px_14px_-6px_rgba(253,209,3,0.7)]'
+                      : 'border border-revborder/80 bg-white p-0.5 shadow-[0_4px_12px_-6px_rgba(56,37,29,0.14)] group-hover:border-brandyellow'
                   }`}
                 >
                   {isAll ? (
-                    <LayoutGrid className="h-7 w-7" strokeWidth={2.2} />
+                    <LayoutGrid className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
                   ) : (
-                    <img
-                      src={thumb}
-                      alt={cat.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full rounded-[14px] object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
+                    <CategoryThumbnail slug={cat.slug} name={cat.name} />
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap text-[11px] ${
-                    active ? 'font-extrabold text-chocolate' : 'font-semibold text-sectext'
+                  className={`line-clamp-2 text-center text-[10px] leading-[1.15] sm:text-[11px] ${
+                    active ? 'font-black text-chocolate' : 'font-semibold text-chocolate/80'
                   }`}
                 >
                   {cat.name}
@@ -726,33 +819,36 @@ export function HomePage() {
           })}
         </div>
 
-        {/* Quick Filter Chips */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+        {/* Quick Filter Chips (White Pills + Vivid Yellow Icons) */}
+        <div className="no-scrollbar -mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0">
           <button
             onClick={() => setFilterOpen(true)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold shadow-sm transition ${
+            className={`inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold shadow-[0_3px_10px_-5px_rgba(56,37,29,0.18)] transition sm:h-[36px] sm:px-3.5 sm:text-xs ${
               activeChips.length > 0 || activeCat !== 'all'
                 ? 'border-brandyellow bg-brandyellow text-chocolate'
-                : 'border-revborder bg-white text-chocolate hover:border-brandyellow'
+                : 'border-revborder/90 bg-white text-chocolate hover:border-brandyellow'
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-chocolate" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-chocolate" strokeWidth={2.4} />
             Filters
           </button>
 
-          {chips.map(({ id, label, icon: Icon }) => {
+          {chips.map(({ id, label, icon: Icon, fillClass }) => {
             const active = activeChips.includes(id) || (id === 'pure_veg' && vegMode);
             return (
               <button
                 key={id}
                 onClick={() => (id === 'pure_veg' ? toggleVegMode() : toggleChip(id))}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm transition active:scale-95 ${
+                className={`inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold shadow-[0_3px_10px_-5px_rgba(56,37,29,0.16)] transition active:scale-95 sm:h-[36px] sm:px-3.5 sm:text-xs ${
                   active
-                    ? 'border-brandyellow bg-brandyellow font-bold text-chocolate'
-                    : 'border-revborder bg-white text-chocolate hover:border-brandyellow'
+                    ? 'border-brandyellow bg-brandyellow text-chocolate'
+                    : 'border-revborder/90 bg-white text-chocolate hover:border-brandyellow'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${active ? 'text-chocolate' : 'text-amberbrand'}`} />
+                <Icon
+                  className={`h-3.5 w-3.5 ${active ? 'text-chocolate' : fillClass}`}
+                  strokeWidth={2.3}
+                />
                 {label}
               </button>
             );
@@ -760,30 +856,32 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Four-Column Benefits Strip */}
+      {/* Four-Column Light Yellow Benefits Strip */}
       <Reveal>
-        <section className="grid grid-cols-2 divide-y divide-revborder overflow-hidden rounded-[22px] border border-revborder bg-lightyellow/55 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <section className="grid grid-cols-4 divide-x divide-[#EBDC9B] overflow-hidden rounded-[18px] border border-[#F5E49C] bg-gradient-to-r from-[#FFF9DC] via-[#FFF4C2] to-[#FFF9DC] shadow-[0_4px_14px_-8px_rgba(56,37,29,0.12)] sm:rounded-[22px]">
           {[
-            { icon: Bike, title: 'Fast Delivery', sub: 'Fresh from local kitchens', to: '/discover?sort_by=fastest' },
+            { icon: Bike, title: 'Fast Delivery', sub: 'Fresh & hot', to: '/discover?sort_by=fastest' },
             {
               icon: BadgePercent,
               title: 'Best Offers',
-              sub: coupons.length > 0 ? `${coupons.length} live coupons` : 'Explore deals',
+              sub: coupons.length > 0 ? `${coupons.length} live deals` : 'Daily savings',
               to: '/offers',
             },
             { icon: Crown, title: 'REVON Gold', sub: 'Extra benefits', to: '/account?view=gold' },
-            { icon: Gift, title: 'Refer & Earn', sub: 'Share invite code', to: '/account?view=rewards' },
+            { icon: Gift, title: 'Refer & Earn', sub: 'Invite rewards', to: '/account?view=rewards' },
           ].map(({ icon: Icon, title, sub, to }) => (
             <Link
               key={title}
               to={to}
-              className="flex flex-col items-center gap-1 px-3 py-3.5 text-center transition hover:bg-lightyellow/80"
+              className="flex flex-col items-center gap-0.5 px-1.5 py-2.5 text-center transition hover:bg-lightyellow/75 sm:gap-1 sm:px-3 sm:py-3.5"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-amberbrand shadow-sm">
-                <Icon className="h-4 w-4" />
-              </span>
-              <div className="text-xs font-extrabold text-chocolate">{title}</div>
-              <div className="text-[10px] font-medium text-sectext">{sub}</div>
+              <Icon className="h-5 w-5 text-[#E09B00] sm:h-6 sm:w-6" strokeWidth={2.3} />
+              <div className="mt-0.5 text-[9.5px] font-black leading-tight text-chocolate sm:text-xs">
+                {title}
+              </div>
+              <div className="text-[8.5px] font-medium leading-tight text-sectext sm:text-[10.5px]">
+                {sub}
+              </div>
             </Link>
           ))}
         </section>
@@ -794,7 +892,7 @@ export function HomePage() {
         <section>
           <SectionTitleRow
             title="Recommended for You"
-            subtitle="Curated restaurants based on your taste and orders"
+            subtitle="Curated restaurants based on your taste & orders"
             actionTo="/discover"
           />
           {filteredRestaurants.length === 0 ? (
@@ -810,7 +908,7 @@ export function HomePage() {
               }}
             />
           ) : (
-            <div className="no-scrollbar -mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+            <div className="no-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
               {filteredRestaurants.slice(0, 8).map((r) => (
                 <ReferenceRestaurantCard
                   key={r.id}
@@ -825,38 +923,55 @@ export function HomePage() {
         </section>
       </Reveal>
 
-      {/* Top Offers Just for You! Banner */}
-      <Reveal delayMs={40}>
-        <section className="flex flex-col items-center justify-between gap-4 overflow-hidden rounded-[26px] border border-brandyellow/50 bg-gradient-to-r from-lightyellow via-[#FFF7D6] to-brandyellow/45 p-5 shadow-card sm:flex-row sm:p-7">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brandyellow text-chocolate shadow-yellowglow">
-              <Gift className="h-7 w-7" />
-            </div>
-            <div>
-              <h2 className="font-serif text-xl font-bold text-chocolate sm:text-2xl">
-                Top Offers Just for You!
-              </h2>
-              <p className="text-xs font-medium text-sectext sm:text-sm">
-                Food • Combos • Verified Discounts
-              </p>
-            </div>
+      {/* Top Offers Just for You! Illustrated Yellow Banner */}
+      <Reveal delayMs={30}>
+        <section className="relative flex min-h-[88px] items-center justify-between gap-2 overflow-hidden rounded-[20px] border border-[#F5DF86] bg-gradient-to-r from-[#FEF1BD] via-[#FDF0BE] to-[#FCF0BE] px-2 shadow-[0_8px_22px_-12px_rgba(56,37,29,0.2)] sm:min-h-[120px] sm:gap-4 sm:rounded-[24px] sm:px-5">
+          {/* Glossy 3D Gift Illustration */}
+          <img
+            src="/images/offers-gift.jpg"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="h-[78px] w-[70px] shrink-0 object-contain sm:h-[112px] sm:w-[104px]"
+          />
+
+          <div className="min-w-0 flex-1 py-2">
+            <h2 className="text-[14px] font-black leading-[1.1] tracking-[-0.02em] text-chocolate sm:text-[22px]">
+              Top Offers Just for You!
+            </h2>
+            <p className="mt-1 truncate text-[10px] font-semibold text-chocolate/75 sm:text-xs">
+              Food • Combos • Verified Discounts
+            </p>
           </div>
-          <Link to="/offers" className="revon-btn-dark shrink-0 px-6 py-2.5 text-xs sm:text-sm">
-            Explore Offers <ArrowRight className="h-4 w-4" />
+
+          {/* Appetizing Food Duo Photo */}
+          <img
+            src="/images/offers-food.jpg"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="hidden h-[112px] w-[124px] shrink-0 object-contain sm:block"
+          />
+
+          <Link
+            to="/offers"
+            className="mr-1 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-chocolate px-3 py-2 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-brandyellow hover:text-chocolate active:scale-95 sm:mr-0 sm:px-5 sm:py-2.5 sm:text-xs"
+          >
+            Explore Offers <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" strokeWidth={2.6} />
           </Link>
         </section>
       </Reveal>
 
-      {/* Popular Dishes (Horizontal Scrollable Food Cards) */}
+      {/* Popular Dishes (Compact Horizontal Food Tiles) */}
       {popularDishes.length > 0 && (
-        <Reveal delayMs={40}>
+        <Reveal delayMs={30}>
           <section>
             <SectionTitleRow
               title="Popular Dishes"
               subtitle="Most loved dishes in your area"
               actionTo="/discover"
             />
-            <div className="no-scrollbar -mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:px-0">
+            <div className="no-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1.5 sm:mx-0 sm:gap-3.5 sm:px-0">
               {popularDishes.map((item) => (
                 <DishHorizontalCard
                   key={item.id}
@@ -877,7 +992,7 @@ export function HomePage() {
 
       {/* Recently Ordered (real backend orders when signed in) */}
       {recentOrders.length > 0 && (
-        <Reveal delayMs={40}>
+        <Reveal delayMs={30}>
           <section>
             <SectionTitleRow
               title="Recently Ordered"
@@ -885,12 +1000,12 @@ export function HomePage() {
               actionTo="/orders"
               actionLabel="All Orders"
             />
-            <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
+            <div className="no-scrollbar -mx-3 flex gap-3 overflow-x-auto px-3 pb-1.5 sm:mx-0 sm:px-0">
               {recentOrders.map((order) => (
                 <Link
                   key={order.id}
                   to="/orders"
-                  className="flex min-w-[260px] shrink-0 items-center gap-3 rounded-2xl border border-revborder bg-white p-3 shadow-card transition hover:border-brandyellow"
+                  className="flex min-w-[248px] shrink-0 items-center gap-3 rounded-2xl border border-revborder bg-white p-2.5 shadow-card transition hover:border-brandyellow"
                 >
                   <img
                     src={optimizeImageUrl(order.restaurant_image, 240)}
@@ -899,13 +1014,13 @@ export function HomePage() {
                     className="h-14 w-14 shrink-0 rounded-xl object-cover"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-bold text-chocolate">
+                    <div className="truncate text-sm font-extrabold text-chocolate">
                       {order.restaurant_name}
                     </div>
                     <div className="truncate text-xs text-sectext">
                       {order.items.map((i) => i.name).join(', ')}
                     </div>
-                    <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-amberbrand">
+                    <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#C99600]">
                       <RotateCcw className="h-3 w-3" /> Reorder
                     </div>
                   </div>
@@ -918,14 +1033,14 @@ export function HomePage() {
 
       {/* Top Rated Restaurants */}
       {topRated.length > 0 && (
-        <Reveal delayMs={40}>
+        <Reveal delayMs={30}>
           <section>
             <SectionTitleRow
               title="Top Rated Restaurants"
               subtitle="Highest guest ratings across the city"
               actionTo="/discover?sort_by=rating"
             />
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {topRated.slice(0, 4).map((r) => (
                 <ReferenceRestaurantCard
                   key={`tr-${r.id}`}
@@ -941,14 +1056,14 @@ export function HomePage() {
 
       {/* Best Sellers */}
       {bestSellers.length > 0 && (
-        <Reveal delayMs={40}>
+        <Reveal delayMs={30}>
           <section>
             <SectionTitleRow
               title="Best Sellers"
               subtitle="Top-rated plates ordered again and again"
               actionTo="/discover"
             />
-            <div className="no-scrollbar -mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:px-0">
+            <div className="no-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1.5 sm:mx-0 sm:gap-3.5 sm:px-0">
               {bestSellers.map((item) => (
                 <DishHorizontalCard
                   key={`bs-${item.id}`}
@@ -969,14 +1084,14 @@ export function HomePage() {
 
       {/* Popular Near You */}
       {popularNear.length > 0 && (
-        <Reveal delayMs={40}>
+        <Reveal delayMs={30}>
           <section>
             <SectionTitleRow
               title="Popular Near You"
               subtitle="Favourite kitchens around your delivery area"
               actionTo="/discover"
             />
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {popularNear.slice(0, 4).map((r) => (
                 <ReferenceRestaurantCard
                   key={`pn-${r.id}`}
@@ -991,17 +1106,17 @@ export function HomePage() {
       )}
 
       {/* Explore More Restaurants */}
-      <Reveal delayMs={40}>
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[26px] border border-revborder bg-white p-6 shadow-card">
+      <Reveal delayMs={30}>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-revborder bg-white p-5 shadow-card sm:p-6">
           <div>
-            <h2 className="font-serif text-2xl font-bold text-chocolate">
+            <h2 className="text-lg font-black text-chocolate sm:text-xl">
               Explore More Restaurants
             </h2>
-            <p className="text-sm text-sectext">
+            <p className="text-xs font-medium text-sectext sm:text-sm">
               Browse all {allRestaurants.length} approved kitchens and full menus.
             </p>
           </div>
-          <Link to="/discover" className="revon-btn-primary">
+          <Link to="/discover" className="revon-btn-primary px-5 py-2.5 text-xs sm:text-sm">
             Explore All <ArrowRight className="h-4 w-4" />
           </Link>
         </section>
@@ -1018,7 +1133,7 @@ export function HomePage() {
             className="w-full max-w-md rounded-t-[30px] border border-revborder bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[30px]"
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-serif text-xl font-bold text-chocolate">Quick Filters</h3>
+              <h3 className="text-lg font-black text-chocolate">Quick Filters</h3>
               <button onClick={() => setFilterOpen(false)}>
                 <X className="h-5 w-5 text-sectext" />
               </button>
@@ -1068,7 +1183,7 @@ export function HomePage() {
       {conflictItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-chocolate/45 p-4 backdrop-blur-sm">
           <div className="animate-page-enter w-full max-w-sm rounded-[28px] border border-revborder bg-white p-6 shadow-soft">
-            <h3 className="font-serif text-xl font-bold text-chocolate">Start a new cart?</h3>
+            <h3 className="text-lg font-black text-chocolate">Start a new cart?</h3>
             <p className="mt-2 text-sm text-sectext">
               Your cart contains items from another restaurant. Replace it with{' '}
               <span className="font-semibold text-chocolate">{conflictItem.name}</span>?
