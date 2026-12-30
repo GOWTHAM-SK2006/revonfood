@@ -64,7 +64,7 @@ export function CartPage() {
     authConfig.razorpay_enabled ? 'RAZORPAY' : 'COD'
   );
   const [tip, setTip] = useState(0);
-  const [contactPhone, setContactPhone] = useState(user?.phone || '+91 98765 43210');
+  const [contactPhone, setContactPhone] = useState(user?.phone || '');
   const [notes, setNotes] = useState('');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
@@ -130,6 +130,14 @@ export function CartPage() {
       return;
     }
     if (!restaurantId) return;
+    if (!deliveryAddress || deliveryAddress === 'Set your delivery address' || deliveryAddress === 'Select your delivery location') {
+      setError('Please select a valid delivery address before placing your order.');
+      return;
+    }
+    if (contactPhone.trim().length < 7) {
+      setError('Please enter a valid contact phone number.');
+      return;
+    }
     setPlacing(true);
     setError('');
     try {

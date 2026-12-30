@@ -66,9 +66,9 @@ const ADDR_KEY = 'revon_address_v2';
 const FAV_KEY = 'revon_favourites_v2';
 
 const DEFAULT_FALLBACK_ADDR: PersistedAddress = {
-  label: 'Tambaram',
-  text: 'Tambaram, Chennai, Tamil Nadu – 600045',
-  coords: { lat: 12.9249, lng: 80.1275 },
+  label: 'Location',
+  text: 'Set your delivery address',
+  coords: null,
   addressId: null,
 };
 

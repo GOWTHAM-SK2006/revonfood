@@ -37,45 +37,6 @@ import { Address, NotificationItem } from '../types';
 import { isPortalPath } from './portal/PortalUI';
 import { ScrollProgressBar } from './Motion';
 
-const POPULAR_AREAS = [
-  {
-    label: 'Tambaram',
-    address: 'Tambaram, Chennai, Tamil Nadu – 600045',
-    lat: 12.9249,
-    lng: 80.1275,
-  },
-  {
-    label: 'Varadharajapuram',
-    address: 'Varadharajapuram, Chennai, Tamil Nadu – 600048',
-    lat: 12.9185,
-    lng: 80.1949,
-  },
-  {
-    label: 'Velachery',
-    address: 'Velachery, Chennai, Tamil Nadu – 600042',
-    lat: 12.9815,
-    lng: 80.218,
-  },
-  {
-    label: 'Chromepet',
-    address: 'Chromepet, Chennai, Tamil Nadu – 600044',
-    lat: 12.9516,
-    lng: 80.1462,
-  },
-  {
-    label: 'Adyar',
-    address: 'Adyar, Chennai, Tamil Nadu – 600020',
-    lat: 13.0012,
-    lng: 80.2565,
-  },
-  {
-    label: 'Guindy',
-    address: 'Guindy, Chennai, Tamil Nadu – 600032',
-    lat: 13.0067,
-    lng: 80.2206,
-  },
-];
-
 export function RevonLogo() {
   return (
     <Link to="/" className="group flex shrink-0 items-center gap-1.5 sm:gap-2.5">
@@ -397,10 +358,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             next.id
           );
         } else {
-          setDeliveryAddress(POPULAR_AREAS[0].address, {
-            lat: POPULAR_AREAS[0].lat,
-            lng: POPULAR_AREAS[0].lng,
-          }, POPULAR_AREAS[0].label, null);
+          setDeliveryAddress('Set your delivery address', null, 'Location', null);
         }
       }
       showToast('Address deleted', 'info');
@@ -1030,42 +988,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         );
                       })
                     )}
-                  </div>
-
-                  {/* Popular Service Areas */}
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-sectext">
-                      Popular Areas
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {POPULAR_AREAS.map((loc) => {
-                        const active = displayedAddress === loc.address;
-                        return (
-                          <button
-                            key={loc.label}
-                            type="button"
-                            onClick={() => {
-                              setDeliveryAddress(
-                                loc.address,
-                                { lat: loc.lat, lng: loc.lng },
-                                loc.label,
-                                null
-                              );
-                              setLocOpen(false);
-                              showToast(`Delivery area set to ${loc.label}`, 'success');
-                            }}
-                            className={`flex items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs transition ${
-                              active
-                                ? 'border-brandyellow bg-lightyellow/75 font-extrabold text-chocolate'
-                                : 'border-revborder bg-canvas font-semibold text-sectext hover:border-brandyellow'
-                            }`}
-                          >
-                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C99600]" />
-                            <span className="truncate">{loc.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
                 </>
               ) : (

@@ -814,7 +814,6 @@ export function AccountPage() {
   const completionPct = Math.round(
     (completionChecks.filter(Boolean).length / completionChecks.length) * 100
   );
-  const referralCode = `REVON-${user.full_name.replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase() || 'VIP'}${user.id.slice(0, 4).toUpperCase()}`;
 
   // Reusable sub-view header
   const SubHeader = ({ title, subtitle }: { title: string; subtitle?: string }) => (
@@ -1056,7 +1055,7 @@ export function AccountPage() {
                                   next.id
                                 );
                               } else {
-                                setDeliveryAddress('Tambaram, Chennai, Tamil Nadu – 600045', { lat: 12.9249, lng: 80.1275 }, 'Tambaram', null);
+                                setDeliveryAddress('Set your delivery address', null, 'Location', null);
                               }
                             }
                             showToast('Address deleted', 'info');
@@ -1429,24 +1428,11 @@ export function AccountPage() {
         <SubHeader title="Offers & Rewards" subtitle="Active coupons and invite savings" />
         <div className="rounded-[28px] border border-softborder bg-gradient-to-br from-chocolate to-[#503425] p-6 text-cream shadow-soft">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-champagne">
-            <Gift className="h-4 w-4" /> Invite Friends &amp; Earn Together
+            <Gift className="h-4 w-4" /> Referral Rewards Coming Soon
           </div>
           <p className="mt-2 text-sm text-cream/90">
-            Share your personal REVON referral code. Referral wallet payouts will activate once the
-            rewards backend goes live.
+            The referral wallet and invite codes will appear here once the rewards backend is enabled.
           </p>
-          <div className="mt-4 flex items-center justify-between rounded-2xl border border-champagne/30 bg-white/10 px-4 py-3">
-            <span className="font-mono text-sm font-bold tracking-widest text-champagne">
-              {referralCode}
-            </span>
-            <button
-              onClick={() => copyText(referralCode, 'Referral code')}
-              className="inline-flex items-center gap-1 rounded-full bg-amberbrand px-3.5 py-1.5 text-xs font-bold text-white"
-            >
-              {copiedCode === referralCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedCode === referralCode ? 'Copied' : 'Copy'}
-            </button>
-          </div>
         </div>
         <SectionCard title={`Available Coupons (${coupons.length})`}>
           {coupons.length === 0 ? (

@@ -27,8 +27,8 @@ class Settings(BaseSettings):
     # Database (SQLite locally; Supabase PostgreSQL Session Pooler in production)
     DATABASE_URL: str = "sqlite:///./revon.db"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
-    AUTO_SEED: bool = True
-    ALLOW_DEMO_LOGIN: bool = True
+    AUTO_SEED: bool = False
+    ALLOW_DEMO_LOGIN: bool = False
     STATIC_DIR: str = ""
 
     # Redis (Pub/Sub for multi-instance WebSockets, caching, distributed rate limiting)

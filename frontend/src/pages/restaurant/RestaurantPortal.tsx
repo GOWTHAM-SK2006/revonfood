@@ -101,7 +101,7 @@ export function RestaurantPortal() {
     food_category_slug: 'biryani',
     price: '',
     discount_price: '',
-    image_url: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
+    image_url: '',
     is_veg: true,
     allergen_info: '',
   });
@@ -223,7 +223,7 @@ export function RestaurantPortal() {
       food_category_slug: 'biryani',
       price: '',
       discount_price: '',
-      image_url: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
+      image_url: '',
       is_veg: true,
       allergen_info: '',
     });

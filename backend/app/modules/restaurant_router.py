@@ -35,9 +35,7 @@ class RestaurantApplyRequest(BaseModel):
     state: str = Field(default="Tamil Nadu", max_length=80)
     pincode: str = Field(default="600045", min_length=6, max_length=12)
     address: str = Field(..., min_length=5, max_length=255)
-    cover_image: str = Field(
-        default="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=85"
-    )
+    cover_image: str = Field(default="", max_length=500)
     delivery_fee: float = Field(default=29.0, ge=0, le=200)
     packaging_fee: float = Field(default=10.0, ge=0, le=100)
     fssai_license: Optional[str] = Field(default=None, max_length=20)
