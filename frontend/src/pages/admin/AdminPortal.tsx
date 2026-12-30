@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Activity,
+  ArrowRight,
   Bike,
   CheckCircle2,
   ClipboardList,
@@ -29,6 +30,7 @@ import {
   KpiCard,
   MiniBarChart,
   PortalModal,
+  RoleBadge,
   StatusBadge,
 } from '../../components/portal/PortalUI';
 
@@ -256,24 +258,37 @@ export function AdminPortal() {
   }, []);
 
   const navItems: PortalNavItem[] = [
-    { label: 'Overview', to: '/admin', icon: LayoutDashboard },
+    { label: 'Overview', to: '/admin', icon: LayoutDashboard, group: 'Main' },
     ...(isSuperAdmin
       ? [
-          { label: 'Restaurants', to: '/admin/restaurants', icon: Store, badge: analytics?.kpis.pending_restaurants || 0 },
-          { label: 'Delivery Partners', to: '/admin/riders', icon: Bike, badge: analytics?.kpis.pending_riders || 0 },
+          { label: 'Restaurants', to: '/admin/restaurants', icon: Store, group: 'Operations', badge: analytics?.kpis.pending_restaurants || 0 },
+          { label: 'Delivery Partners', to: '/admin/riders', icon: Bike, group: 'Operations', badge: analytics?.kpis.pending_riders || 0 },
         ]
       : []),
-    { label: 'Customers', to: '/admin/customers', icon: Users },
-    { label: 'Orders', to: '/admin/orders', icon: ShoppingBag, badge: analytics?.kpis.active_orders || 0 },
+    { label: 'Customers', to: '/admin/customers', icon: Users, group: 'Operations' },
+    { label: 'Orders', to: '/admin/orders', icon: ShoppingBag, group: 'Operations', badge: analytics?.kpis.active_orders || 0 },
     ...(isSuperAdmin
       ? [
-          { label: 'Finance & Ledger', to: '/admin/finance', icon: Wallet },
-          { label: 'Platform Config', to: '/admin/config', icon: Settings },
+          { label: 'Finance & Ledger', to: '/admin/finance', icon: Wallet, group: 'Finance & System' },
+          { label: 'Platform Config', to: '/admin/config', icon: Settings, group: 'Finance & System' },
         ]
       : []),
-    { label: 'Support Tickets', to: '/admin/support', icon: HeadphonesIcon, badge: analytics?.kpis.open_tickets || 0 },
-    ...(isSuperAdmin ? [{ label: 'Audit Logs', to: '/admin/audit', icon: Activity }] : []),
+    { label: 'Support Tickets', to: '/admin/support', icon: HeadphonesIcon, group: 'Finance & System', badge: analytics?.kpis.open_tickets || 0 },
+    ...(isSuperAdmin ? [{ label: 'Audit Logs', to: '/admin/audit', icon: Activity, group: 'Finance & System' }] : []),
   ];
+
+  const sectionMeta: Record<string, { title: string; subtitle: string }> = {
+    overview: { title: isSuperAdmin ? 'Super Admin' : 'Support Desk', subtitle: 'Platform overview, live revenue, approvals & growth' },
+    restaurants: { title: 'Restaurant Management', subtitle: 'Applications, FSSAI/GST verification, commission rates & status' },
+    riders: { title: 'Delivery Partners', subtitle: 'KYC verification, live availability & rider earnings' },
+    customers: { title: 'Customers & Users', subtitle: 'Search profiles, orders, complaints & account controls' },
+    orders: { title: 'Order Operations', subtitle: 'Monitor all platform orders, lifecycle & refunds' },
+    finance: { title: 'Finance & Ledger', subtitle: 'Double-entry ledger, settlements, payouts & CSV exports' },
+    config: { title: 'Platform Config', subtitle: 'Fees, tax settings, radius, coupons, categories & banners' },
+    support: { title: 'Support Tickets', subtitle: 'Customer & partner conversations, priorities & resolution' },
+    audit: { title: 'Audit Logs', subtitle: 'Immutable security & administrative action trail' },
+  };
+  const currentMeta = sectionMeta[section] || sectionMeta.overview;
 
   const downloadLedgerCsv = async () => {
     try {
@@ -325,14 +340,14 @@ export function AdminPortal() {
 
   return (
     <PortalShell
-      portalTitle={isSuperAdmin ? 'Super Admin' : 'Support Desk'}
-      portalSubtitle="Platform operations, approvals, finance & live analytics"
+      portalTitle={currentMeta.title}
+      portalSubtitle={currentMeta.subtitle}
       navItems={navItems}
       wsConnected={wsConnected}
       headerRight={
         <button
           onClick={loadSectionData}
-          className="inline-flex items-center gap-1.5 rounded-full border border-revborder bg-white px-3 py-1.5 text-xs font-bold text-chocolate hover:border-brandyellow"
+          className="inline-flex items-center gap-1.5 rounded-full border border-revborder bg-white px-3.5 py-1.5 text-xs font-bold text-chocolate shadow-sm transition hover:border-brandyellow"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">Refresh</span>
@@ -341,86 +356,240 @@ export function AdminPortal() {
     >
       {/* ==================== OVERVIEW ==================== */}
       {section === 'overview' && k && (
-        <div className="space-y-6">
+        <div className="space-y-5">
+          {/* Executive Greeting & Quick Actions Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-revborder bg-white px-5 py-4 shadow-[0_4px_18px_-10px_rgba(56,37,29,0.1)]">
+            <div>
+              <h2 className="text-lg font-black tracking-[-0.02em] text-chocolate">
+                Welcome back, {user?.full_name?.split(' ')[0] || 'Admin'}
+              </h2>
+              <p className="text-xs font-medium text-sectext">
+                Here is what is happening across REVON right now — all metrics are live from PostgreSQL.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/admin/orders"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brandyellow px-4 py-2 text-xs font-extrabold text-chocolate shadow-sm transition hover:brightness-95"
+              >
+                Live Orders <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              {isSuperAdmin && (
+                <button
+                  onClick={downloadLedgerCsv}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-revborder bg-canvas px-4 py-2 text-xs font-bold text-chocolate transition hover:border-brandyellow"
+                >
+                  <Download className="h-3.5 w-3.5" /> Export Ledger
+                </button>
+              )}
+            </div>
+          </div>
+
           {(k.pending_restaurants > 0 || k.pending_riders > 0 || k.pending_refunds > 0) && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#FDD103] bg-[#FFF2B8]/70 px-4 py-3 text-xs font-bold text-chocolate">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#FDD103] bg-[#FFF2B8]/75 px-4 py-3 text-xs font-bold text-chocolate">
               <ShieldAlert className="h-4 w-4 text-[#B45309]" />
               <span>Pending action:</span>
-              {k.pending_restaurants > 0 && <span>{k.pending_restaurants} restaurant approvals</span>}
-              {k.pending_riders > 0 && <span>• {k.pending_riders} rider KYC approvals</span>}
-              {k.pending_refunds > 0 && <span>• {k.pending_refunds} pending refunds</span>}
+              {k.pending_restaurants > 0 && (
+                <Link to="/admin/restaurants" className="underline">
+                  {k.pending_restaurants} restaurant {k.pending_restaurants === 1 ? 'approval' : 'approvals'}
+                </Link>
+              )}
+              {k.pending_riders > 0 && (
+                <Link to="/admin/riders" className="underline">
+                  • {k.pending_riders} rider KYC {k.pending_riders === 1 ? 'approval' : 'approvals'}
+                </Link>
+              )}
+              {k.pending_refunds > 0 && (
+                <Link to="/admin/orders" className="underline">
+                  • {k.pending_refunds} pending {k.pending_refunds === 1 ? 'refund' : 'refunds'}
+                </Link>
+              )}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            <KpiCard label="Total Revenue" value={fmtInr(k.total_revenue)} sub={`Today: ${fmtInr(k.today_revenue)}`} icon={IndianRupee} highlight />
-            <KpiCard label="Commission" value={fmtInr(k.platform_commission)} sub={`Fees: ${fmtInr(k.platform_fees)}`} icon={Wallet} />
-            <KpiCard label="Total Orders" value={k.total_orders} sub={`Today: ${k.today_orders} • Active: ${k.active_orders}`} icon={ShoppingBag} />
-            <KpiCard label="Customers" value={k.total_customers} sub={`Total users: ${k.total_users}`} icon={Users} />
-            <KpiCard label="Restaurants" value={k.total_restaurants} sub={`${k.active_restaurants} open • ${k.pending_restaurants} pending`} icon={Store} />
-            <KpiCard label="Delivery Partners" value={k.total_delivery_partners} sub={`${k.online_delivery_partners} online • ${k.pending_riders} KYC`} icon={Bike} />
-            <KpiCard label="Cancelled Orders" value={k.cancelled_orders} icon={ClipboardList} />
-            <KpiCard label="Pending Refunds" value={k.pending_refunds} icon={ShieldAlert} />
-            <KpiCard label="Open Tickets" value={k.open_tickets} icon={HeadphonesIcon} />
-            <KpiCard label="GST Collected" value={fmtInr(k.gst_collected)} sub={`Delivery: ${fmtInr(k.delivery_charges)}`} icon={IndianRupee} />
+          {/* Tier 1: Primary Executive KPIs */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard
+              label="Total Revenue"
+              value={fmtInr(k.total_revenue)}
+              sub={`Today: ${fmtInr(k.today_revenue)} • GST: ${fmtInr(k.gst_collected)}`}
+              icon={IndianRupee}
+              variant="hero"
+              to={isSuperAdmin ? '/admin/finance' : undefined}
+            />
+            <KpiCard
+              label="Platform Commission"
+              value={fmtInr(k.platform_commission)}
+              sub={`Platform fees: ${fmtInr(k.platform_fees)} • Delivery: ${fmtInr(k.delivery_charges)}`}
+              icon={Wallet}
+              variant="gold"
+              to={isSuperAdmin ? '/admin/finance' : undefined}
+            />
+            <KpiCard
+              label="Total Orders"
+              value={k.total_orders}
+              sub={`${k.today_orders} today • ${k.active_orders} active • ${k.completed_orders} delivered`}
+              icon={ShoppingBag}
+              to="/admin/orders"
+            />
+            <KpiCard
+              label="Customers"
+              value={k.total_customers}
+              sub={`${k.total_users} total accounts across all roles`}
+              icon={Users}
+              to="/admin/customers"
+            />
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
-            <MiniBarChart title="Revenue Trend (14 Days)" subtitle="Valid order gross value" data={analytics!.series} valueKey="revenue" prefix="₹" />
-            <MiniBarChart title="Order Volume (14 Days)" subtitle="Daily confirmed & completed orders" data={analytics!.series} valueKey="orders" />
-            <MiniBarChart title="Customer Growth (14 Days)" subtitle="New registrations per day" data={analytics!.series} valueKey="new_customers" />
+          {/* Tier 2: Compact Operations Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <KpiCard
+              compact
+              label="Restaurants"
+              value={k.total_restaurants}
+              sub={`${k.active_restaurants} open • ${k.pending_restaurants} pending`}
+              icon={Store}
+              to={isSuperAdmin ? '/admin/restaurants' : undefined}
+            />
+            <KpiCard
+              compact
+              label="Delivery Fleet"
+              value={k.total_delivery_partners}
+              sub={`${k.online_delivery_partners} online • ${k.pending_riders} KYC`}
+              icon={Bike}
+              to={isSuperAdmin ? '/admin/riders' : undefined}
+            />
+            <KpiCard
+              compact
+              label="Cancelled"
+              value={k.cancelled_orders}
+              sub={k.total_orders ? `${Math.round((k.cancelled_orders / k.total_orders) * 100)}% cancel rate` : '0% cancel rate'}
+              icon={ClipboardList}
+              to="/admin/orders"
+            />
+            <KpiCard
+              compact
+              label="Pending Refunds"
+              value={k.pending_refunds}
+              sub={k.pending_refunds > 0 ? 'Needs review' : 'All settled'}
+              icon={ShieldAlert}
+              variant={k.pending_refunds > 0 ? 'alert' : 'default'}
+              to={isSuperAdmin ? '/admin/finance' : undefined}
+            />
+            <KpiCard
+              compact
+              label="Open Tickets"
+              value={k.open_tickets}
+              sub={k.open_tickets > 0 ? 'Awaiting reply' : 'Inbox clear'}
+              icon={HeadphonesIcon}
+              variant={k.open_tickets > 0 ? 'alert' : 'default'}
+              to="/admin/support"
+            />
+            <KpiCard
+              compact
+              label="GST Collected"
+              value={fmtInr(k.gst_collected)}
+              sub={`Delivery fees: ${fmtInr(k.delivery_charges)}`}
+              icon={IndianRupee}
+              to={isSuperAdmin ? '/admin/finance' : undefined}
+            />
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
-            <div className="rounded-2xl border border-revborder bg-white p-5 shadow-card">
-              <h3 className="mb-3 text-sm font-black text-chocolate">Top Restaurants</h3>
-              <div className="space-y-2.5">
+          {/* 14-Day Analytics Charts */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <MiniBarChart title="Revenue Trend" subtitle="Last 14 days gross value" data={analytics!.series} valueKey="revenue" prefix="₹" />
+            <MiniBarChart title="Order Volume" subtitle="Last 14 days confirmed orders" data={analytics!.series} valueKey="orders" />
+            <MiniBarChart title="Customer Growth" subtitle="New signups over 14 days" data={analytics!.series} valueKey="new_customers" />
+          </div>
+
+          {/* Operational Snapshots */}
+          <div className="grid items-stretch gap-4 lg:grid-cols-3">
+            <div className="flex flex-col rounded-2xl border border-revborder bg-white p-5 shadow-[0_4px_18px_-10px_rgba(56,37,29,0.12)]">
+              <div className="mb-3.5 flex items-center justify-between border-b border-revborder/80 pb-3">
+                <h3 className="text-[15px] font-black text-chocolate">Top Restaurants</h3>
+                {isSuperAdmin && (
+                  <Link to="/admin/restaurants" className="text-[11px] font-extrabold text-[#B88600] hover:text-chocolate">
+                    View all →
+                  </Link>
+                )}
+              </div>
+              <div className="flex-1 space-y-2.5">
                 {analytics!.top_restaurants.length === 0 ? (
-                  <p className="text-xs text-sectext">No completed restaurant sales yet.</p>
+                  <p className="py-6 text-center text-xs text-sectext">No restaurant sales recorded yet.</p>
                 ) : (
-                  analytics!.top_restaurants.map((r) => (
-                    <div key={r.id} className="flex items-center justify-between rounded-xl bg-canvas px-3 py-2 text-xs">
-                      <div className="min-w-0">
+                  analytics!.top_restaurants.map((r, idx) => (
+                    <div key={r.id} className="flex items-center gap-3 rounded-xl border border-revborder/60 bg-canvas/80 px-3 py-2.5 text-xs">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lightyellow text-[11px] font-black text-chocolate">
+                        #{idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
                         <div className="truncate font-bold text-chocolate">{r.name}</div>
-                        <div className="text-sectext">{r.orders} orders • {r.rating.toFixed(1)}★</div>
+                        <div className="text-[11px] text-sectext">
+                          {r.orders === 1 ? '1 order' : `${r.orders} orders`} • {r.rating.toFixed(1)}★
+                        </div>
                       </div>
-                      <span className="font-black text-chocolate">{fmtInr(r.revenue)}</span>
+                      <span className="font-black tabular-nums text-chocolate">{fmtInr(r.revenue)}</span>
                     </div>
                   ))
                 )}
               </div>
+              {analytics!.top_restaurants.length < 3 && (
+                <p className="mt-4 rounded-xl bg-canvas px-3 py-2.5 text-center text-[11px] font-medium text-sectext">
+                  More kitchens will rank here as customer orders complete.
+                </p>
+              )}
             </div>
 
-            <div className="rounded-2xl border border-revborder bg-white p-5 shadow-card">
-              <h3 className="mb-3 text-sm font-black text-chocolate">Recent Orders</h3>
-              <div className="space-y-2">
-                {analytics!.recent_orders.map((o) => (
-                  <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas px-3 py-2 text-xs">
-                    <div className="min-w-0">
-                      <div className="truncate font-bold text-chocolate">{o.order_number}</div>
-                      <div className="truncate text-[10.5px] text-sectext">{o.restaurant_name}</div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <StatusBadge status={o.status} />
-                      <div className="mt-0.5 font-extrabold text-chocolate">{fmtInr(o.total_amount)}</div>
-                    </div>
-                  </div>
-                ))}
+            <div className="flex flex-col rounded-2xl border border-revborder bg-white p-5 shadow-[0_4px_18px_-10px_rgba(56,37,29,0.12)]">
+              <div className="mb-3.5 flex items-center justify-between border-b border-revborder/80 pb-3">
+                <h3 className="text-[15px] font-black text-chocolate">Recent Orders</h3>
+                <Link to="/admin/orders" className="text-[11px] font-extrabold text-[#B88600] hover:text-chocolate">
+                  View all →
+                </Link>
               </div>
+              <div className="flex-1 space-y-2.5">
+                {analytics!.recent_orders.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-sectext">No orders placed yet.</p>
+                ) : (
+                  analytics!.recent_orders.map((o) => (
+                    <div key={o.id} className="flex items-center justify-between gap-2.5 rounded-xl border border-revborder/60 bg-canvas/80 px-3 py-2.5 text-xs">
+                      <div className="min-w-0">
+                        <div className="truncate font-black text-chocolate">{o.order_number}</div>
+                        <div className="truncate text-[11px] text-sectext">{o.restaurant_name}</div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <StatusBadge status={o.status} />
+                        <div className="mt-1 font-black tabular-nums text-chocolate">{fmtInr(o.total_amount)}</div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              {analytics!.recent_orders.length < 3 && (
+                <p className="mt-4 rounded-xl bg-canvas px-3 py-2.5 text-center text-[11px] font-medium text-sectext">
+                  Incoming customer orders stream live here via WebSockets.
+                </p>
+              )}
             </div>
 
-            <div className="rounded-2xl border border-revborder bg-white p-5 shadow-card">
-              <h3 className="mb-3 text-sm font-black text-chocolate">Recent Registrations</h3>
-              <div className="space-y-2">
+            <div className="flex flex-col rounded-2xl border border-revborder bg-white p-5 shadow-[0_4px_18px_-10px_rgba(56,37,29,0.12)]">
+              <div className="mb-3.5 flex items-center justify-between border-b border-revborder/80 pb-3">
+                <h3 className="text-[15px] font-black text-chocolate">Recent Registrations</h3>
+                <Link to="/admin/customers" className="text-[11px] font-extrabold text-[#B88600] hover:text-chocolate">
+                  View all →
+                </Link>
+              </div>
+              <div className="flex-1 space-y-2.5">
                 {analytics!.recent_registrations.map((u) => (
-                  <div key={u.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas px-3 py-2 text-xs">
-                    <div className="min-w-0">
+                  <div key={u.id} className="flex items-center gap-2.5 rounded-xl border border-revborder/60 bg-canvas/80 px-3 py-2 text-xs">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lightyellow text-xs font-black text-chocolate">
+                      {u.full_name.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-chocolate">{u.full_name}</div>
                       <div className="truncate text-[10.5px] text-sectext">{u.email}</div>
                     </div>
-                    <span className="rounded-full bg-lightyellow px-2 py-0.5 text-[9.5px] font-bold text-chocolate">
-                      {u.role.replace(/_/g, ' ')}
-                    </span>
+                    <RoleBadge role={u.role} />
                   </div>
                 ))}
               </div>

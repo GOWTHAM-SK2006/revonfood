@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 
 export const PORTAL_RESTAURANT_SECTIONS = new Set([
@@ -44,20 +45,56 @@ export function fmtInr(value: number | null | undefined, digits = 0): string {
   })}`;
 }
 
+export function RoleBadge({ role }: { role: string }) {
+  const r = (role || '').toUpperCase();
+  const styles: Record<string, string> = {
+    SUPER_ADMIN: 'bg-[#38251D] text-[#FDD103] border-[#38251D]',
+    SUPPORT: 'bg-sky-50 text-sky-700 border-sky-200',
+    RESTAURANT_OWNER: 'bg-amber-50 text-amber-800 border-amber-200',
+    DELIVERY_PARTNER: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    CUSTOMER: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  };
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+        styles[r] || 'bg-lightyellow text-chocolate border-brandyellow/50'
+      }`}
+    >
+      {r.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
 export function StatusBadge({ status }: { status: string }) {
   const s = (status || '').toUpperCase();
-  let cls = 'bg-lightyellow text-chocolate border-brandyellow/50';
-  if (['APPROVED', 'VERIFIED', 'DELIVERED', 'PAID', 'PROCESSED', 'COMPLETED', 'RESOLVED', 'ONLINE', 'ACTIVE'].includes(s)) {
+  let cls = 'bg-lightyellow text-chocolate border-brandyellow/60';
+  if (
+    ['APPROVED', 'VERIFIED', 'DELIVERED', 'PAID', 'PROCESSED', 'COMPLETED', 'RESOLVED', 'ONLINE', 'ACTIVE'].includes(s)
+  ) {
     cls = 'bg-emerald-50 text-[#16834A] border-emerald-200';
   } else if (['REJECTED', 'SUSPENDED', 'CANCELLED', 'FAILED', 'CLOSED', 'OFFLINE'].includes(s)) {
     cls = 'bg-red-50 text-[#DC2626] border-red-200';
   } else if (['PENDING', 'PENDING_PAYMENT', 'PLACED', 'OFFERED', 'OPEN'].includes(s)) {
     cls = 'bg-amber-50 text-[#B45309] border-amber-200';
-  } else if (['PREPARING', 'CONFIRMED', 'PROCESSING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERY_PARTNER_ASSIGNED', 'IN_PROGRESS', 'ASSIGNED'].includes(s)) {
-    cls = 'bg-[#FFF2B8] text-[#38251D] border-[#FDD103]';
+  } else if (
+    [
+      'PREPARING',
+      'CONFIRMED',
+      'PROCESSING',
+      'READY_FOR_PICKUP',
+      'OUT_FOR_DELIVERY',
+      'PICKED_UP',
+      'DELIVERY_PARTNER_ASSIGNED',
+      'IN_PROGRESS',
+      'ASSIGNED',
+    ].includes(s)
+  ) {
+    cls = 'bg-[#FFF3BF] text-[#38251D] border-[#F0C800]/70';
   }
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide ${cls}`}>
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${cls}`}
+    >
       {s.replace(/_/g, ' ')}
     </span>
   );
@@ -69,37 +106,80 @@ export function KpiCard({
   sub,
   icon: Icon,
   highlight = false,
+  variant = 'default',
+  to,
+  compact = false,
 }: {
   label: string;
   value: string | number;
   sub?: string;
   icon: React.ComponentType<{ className?: string }>;
   highlight?: boolean;
+  variant?: 'default' | 'hero' | 'gold' | 'alert';
+  to?: string;
+  compact?: boolean;
 }) {
-  return (
+  const mode = highlight ? 'gold' : variant;
+  const surface =
+    mode === 'hero'
+      ? 'border-[#38251D] bg-gradient-to-br from-[#38251D] via-[#452D22] to-[#2B1B14] text-white shadow-[0_14px_30px_-14px_rgba(56,37,29,0.55)]'
+      : mode === 'gold'
+      ? 'border-[#F0C800] bg-gradient-to-br from-[#FFF9DC] via-[#FFF3BC] to-[#FFE77A]/70 text-chocolate shadow-[0_10px_24px_-14px_rgba(200,150,0,0.45)]'
+      : mode === 'alert'
+      ? 'border-amber-300 bg-amber-50/80 text-chocolate shadow-card'
+      : 'border-revborder bg-white text-chocolate shadow-[0_4px_18px_-10px_rgba(56,37,29,0.12)]';
+
+  const iconBox =
+    mode === 'hero'
+      ? 'bg-[#FDD103] text-[#38251D] shadow-sm'
+      : mode === 'gold'
+      ? 'bg-[#FDD103] text-[#38251D] shadow-sm'
+      : mode === 'alert'
+      ? 'bg-amber-200/80 text-amber-900'
+      : 'bg-[#FFF6CE] text-[#38251D] border border-[#F5E49C]/70';
+
+  const content = (
     <div
-      className={`rounded-2xl border p-4 shadow-card transition hover:-translate-y-0.5 ${
-        highlight
-          ? 'border-[#FDD103] bg-gradient-to-br from-[#FFF9DC] to-[#FFF2B8]'
-          : 'border-revborder bg-white'
-      }`}
+      className={`group flex h-full flex-col justify-between rounded-2xl border transition-all duration-200 ${surface} ${
+        compact ? 'p-4' : 'p-5'
+      } ${to ? 'cursor-pointer hover:-translate-y-0.5 hover:border-[#FDD103]' : ''}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-sectext">{label}</span>
+      <div className="flex items-start justify-between gap-2.5">
         <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-            highlight ? 'bg-[#FDD103] text-chocolate' : 'bg-lightyellow/70 text-chocolate'
+          className={`text-[11px] font-bold uppercase tracking-[0.06em] ${
+            mode === 'hero' ? 'text-[#FFE98A]' : 'text-sectext'
           }`}
         >
-          <Icon className="h-4 w-4" />
+          {label}
+        </span>
+        <span
+          className={`flex shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${iconBox} ${
+            compact ? 'h-8 w-8' : 'h-10 w-10'
+          }`}
+        >
+          <Icon className={compact ? 'h-4 w-4' : 'h-[19px] w-[19px]'} />
         </span>
       </div>
-      <div className="mt-2 text-2xl font-black tabular-nums tracking-tight text-chocolate">
-        {value}
+      <div className={compact ? 'mt-2.5' : 'mt-3.5'}>
+        <div
+          className={`font-black tabular-nums tracking-[-0.03em] leading-none ${
+            compact ? 'text-[22px]' : 'text-[30px]'
+          } ${mode === 'hero' ? 'text-white' : 'text-chocolate'}`}
+        >
+          {value}
+        </div>
+        <div
+          className={`mt-1.5 text-[11.5px] font-medium leading-snug ${
+            mode === 'hero' ? 'text-white/75' : 'text-sectext'
+          }`}
+        >
+          {sub || '\u00A0'}
+        </div>
       </div>
-      {sub && <div className="mt-1 text-[11px] font-medium text-sectext">{sub}</div>}
     </div>
   );
+
+  return to ? <Link to={to} className="block h-full">{content}</Link> : content;
 }
 
 export function MiniBarChart({
@@ -115,36 +195,79 @@ export function MiniBarChart({
   valueKey: string;
   prefix?: string;
 }) {
-  const maxVal = Math.max(1, ...data.map((d) => Number(d[valueKey] || 0)));
+  const values = data.map((d) => Number(d[valueKey] || 0));
+  const maxVal = Math.max(1, ...values);
+  const totalVal = values.reduce((acc, v) => acc + v, 0);
+
+  const fmtShortDate = (raw: string) => {
+    const parts = raw.split('-');
+    if (parts.length !== 2) return raw;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const m = months[Number(parts[0]) - 1] || parts[0];
+    return `${Number(parts[1])} ${m}`;
+  };
+
   return (
-    <div className="rounded-2xl border border-revborder bg-white p-5 shadow-card">
-      <div className="flex items-baseline justify-between gap-2">
+    <div className="flex h-full flex-col rounded-2xl border border-revborder bg-white p-5 shadow-[0_4px_18px_-10px_rgba(56,37,29,0.12)]">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black text-chocolate">{title}</h3>
-          {subtitle && <p className="text-[11px] text-sectext">{subtitle}</p>}
+          <h3 className="text-[15px] font-black tracking-[-0.015em] text-chocolate">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-[11.5px] text-sectext">{subtitle}</p>}
         </div>
-        <span className="text-xs font-extrabold text-[#B88600]">
-          Peak: {prefix}
-          {maxVal.toLocaleString('en-IN')}
-        </span>
+        <div className="shrink-0 text-right leading-tight">
+          <div className="text-sm font-black tabular-nums text-chocolate">
+            {prefix}
+            {Math.round(totalVal).toLocaleString('en-IN')}
+          </div>
+          <div className="text-[10px] font-bold text-[#B88600]">
+            Peak {prefix}
+            {Math.round(maxVal === 1 && totalVal === 0 ? 0 : maxVal).toLocaleString('en-IN')}
+          </div>
+        </div>
       </div>
-      <div className="mt-4 flex h-36 items-end gap-1.5 sm:gap-2">
-        {data.map((d) => {
-          const val = Number(d[valueKey] || 0);
-          const pct = Math.max(4, Math.round((val / maxVal) * 100));
-          return (
-            <div key={d.label} className="group flex flex-1 flex-col items-center gap-1">
-              <div className="relative flex h-28 w-full items-end">
-                <div
-                  title={`${d.label}: ${prefix}${val.toLocaleString('en-IN')}`}
-                  style={{ height: `${pct}%` }}
-                  className="w-full rounded-t-lg bg-gradient-to-t from-[#FDD103] to-[#FFE875] transition-all duration-300 group-hover:from-[#38251D] group-hover:to-[#5B4632]"
-                />
+
+      <div className="relative mt-5 flex-1">
+        {/* Horizontal dashed reference gridlines */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-6 top-0 flex flex-col justify-between">
+          <div className="border-t border-dashed border-revborder/85" />
+          <div className="border-t border-dashed border-revborder/85" />
+          <div className="border-t border-revborder" />
+        </div>
+
+        {/* Bars */}
+        <div className="relative z-10 flex h-36 items-end gap-1.5 sm:gap-2">
+          {data.map((d, idx) => {
+            const val = Number(d[valueKey] || 0);
+            const pct = val > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 0;
+            const showTick = idx === 0 || idx === data.length - 1 || idx === Math.floor(data.length / 2);
+            const prettyDate = fmtShortDate(d.label);
+            return (
+              <div key={d.label} className="group flex h-full flex-1 flex-col items-center">
+                <div className="relative flex w-full flex-1 items-end justify-center">
+                  {/* Hover tooltip */}
+                  <div className="pointer-events-none absolute -top-7 left-1/2 z-20 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#38251D] px-2 py-1 text-[10px] font-bold text-[#FDD103] shadow-md group-hover:block">
+                    {prettyDate}: {prefix}
+                    {val.toLocaleString('en-IN')}
+                  </div>
+                  {/* Track */}
+                  <div className="flex h-full w-full max-w-[20px] items-end overflow-hidden rounded-t-md bg-[#F7F1E2]/70">
+                    <div
+                      style={{ height: `${pct}%` }}
+                      className={`w-full rounded-t-md transition-all duration-300 ${
+                        val > 0
+                          ? 'bg-gradient-to-t from-[#EBBF00] via-[#FDD103] to-[#FFE875] group-hover:from-[#38251D] group-hover:to-[#5B4632]'
+                          : 'bg-transparent'
+                      }`}
+                    />
+                  </div>
+                </div>
+                <span className="mt-2 h-4 whitespace-nowrap text-[10px] font-semibold tabular-nums text-sectext">
+                  {showTick ? prettyDate : ''}
+                </span>
               </div>
-              <span className="hidden text-[9px] font-semibold text-sectext sm:block">{d.label}</span>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -197,4 +320,3 @@ export function EmptyCard({ title, description }: { title: string; description: 
     </div>
   );
 }
-
