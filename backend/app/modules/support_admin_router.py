@@ -101,6 +101,14 @@ def create_ticket(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if payload.order_id and current_user.role not in {"SUPPORT", "SUPER_ADMIN"}:
+        ord_obj = db.query(Order).filter(Order.id == payload.order_id).first()
+        if not ord_obj:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if current_user.role == "CUSTOMER" and ord_obj.customer_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized to link this order")
+        if current_user.role == "DELIVERY_PARTNER" and ord_obj.delivery_partner_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized to link this order")
     ticket = SupportTicket(
         ticket_number=generate_code("TKT", 6),
         user_id=current_user.id,
@@ -203,6 +211,7 @@ def admin_list_restaurants(
 class RestaurantApprovalUpdate(BaseModel):
     approval_status: str  # APPROVED, REJECTED, SUSPENDED
     commission_rate: Optional[float] = Field(default=None, ge=0, le=50)
+    reason: Optional[str] = Field(default=None, max_length=240)
 
 
 @router.patch("/admin/restaurants/{restaurant_id}")
@@ -254,6 +263,7 @@ def admin_list_riders(
 
 class RiderApprovalUpdate(BaseModel):
     kyc_status: str  # APPROVED, REJECTED, SUSPENDED
+    reason: Optional[str] = Field(default=None, max_length=240)
 
 
 @router.patch("/admin/riders/{partner_id}")
@@ -269,7 +279,14 @@ def admin_update_rider(
     p.kyc_status = payload.kyc_status.upper()
     if p.kyc_status != "APPROVED":
         p.is_online = False
-    log_audit(db, current_user, "RIDER_KYC_UPDATED", "delivery_partner", p.id, {"kyc_status": p.kyc_status})
+    log_audit(
+        db,
+        current_user,
+        "RIDER_KYC_UPDATED",
+        "delivery_partner",
+        p.id,
+        {"kyc_status": p.kyc_status, "reason": payload.reason or ""},
+    )
     db.commit()
     return {"id": p.id, "kyc_status": p.kyc_status}
 

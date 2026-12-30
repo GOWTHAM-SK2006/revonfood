@@ -34,6 +34,7 @@ import {
   searchLocations,
 } from '../lib/location';
 import { Address, NotificationItem } from '../types';
+import { isPortalPath } from './portal/PortalUI';
 import { ScrollProgressBar } from './Motion';
 
 const POPULAR_AREAS = [
@@ -430,6 +431,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const displayedLabel = deliveryLabel || 'Home';
   const displayedAddress = sanitizeDisplayAddress(deliveryAddress);
+
+  if (isPortalPath(pathname)) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-chocolate">

@@ -19,6 +19,8 @@ from app.models.entities import (
     Cart,
     CartItem,
     CouponRedemption,
+    DeliveryAssignment,
+    DeliveryPartner,
     FinancialLedger,
     FoodVariant,
     MenuItem,
@@ -503,6 +505,29 @@ async def update_order_status(
             order.payment_status = "PAID"
         if rest:
             record_delivered_ledger(db, order, rest)
+        if order.delivery_partner_id:
+            dp = (
+                db.query(DeliveryPartner)
+                .filter(DeliveryPartner.user_id == order.delivery_partner_id)
+                .first()
+            )
+            if dp:
+                earning = q2(Decimal(str(order.delivery_fee)) + Decimal(str(order.tip_amount)))
+                dp.total_earnings = q2(Decimal(str(dp.total_earnings)) + earning)
+                if order.payment_method == "COD":
+                    dp.cod_cash_in_hand = q2(Decimal(str(dp.cod_cash_in_hand)) + Decimal(str(order.total_amount)))
+            assign = (
+                db.query(DeliveryAssignment)
+                .filter(
+                    DeliveryAssignment.order_id == order.id,
+                    DeliveryAssignment.partner_user_id == order.delivery_partner_id,
+                    DeliveryAssignment.status == "ACCEPTED",
+                )
+                .first()
+            )
+            if assign:
+                assign.status = "COMPLETED"
+                assign.delivered_at = datetime.now(timezone.utc)
 
     order.updated_at = datetime.now(timezone.utc)
     record_order_history(db, order, prev, target, actor=current_user, note=payload.note)
@@ -607,6 +632,12 @@ async def cancel_order(
     db.commit()
     await ws_manager.broadcast_order(
         order.id, {"event": "STATUS_UPDATED", "order": {"id": order.id, "status": "CANCELLED"}}
+    )
+    await ws_manager.broadcast_restaurant(
+        order.restaurant_id, {"event": "STATUS_UPDATED", "order": {"id": order.id, "status": "CANCELLED"}}
+    )
+    await ws_manager.broadcast_admin(
+        {"event": "STATUS_UPDATED", "order": {"id": order.id, "status": "CANCELLED"}}
     )
     return {"id": order.id, "status": "CANCELLED"}
 

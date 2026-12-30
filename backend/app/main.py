@@ -194,6 +194,23 @@ async def notifications_ws(websocket: WebSocket, token: Optional[str] = Query(de
         ws_manager.disconnect(channel, websocket)
 
 
+@app.websocket("/ws/admin")
+async def admin_ws(websocket: WebSocket, token: Optional[str] = Query(default=None)):
+    user = _authenticate_ws(token)
+    if not user or user.role not in {"SUPER_ADMIN", "SUPPORT"}:
+        await websocket.close(code=4403)
+        return
+    channel = "admin:global"
+    await ws_manager.connect(channel, websocket)
+    try:
+        while True:
+            msg = await websocket.receive_text()
+            if msg == "ping":
+                await websocket.send_text("pong")
+    except WebSocketDisconnect:
+        ws_manager.disconnect(channel, websocket)
+
+
 # Resolve built React SPA directory (Docker sets STATIC_DIR=/app/static)
 _default_static = Path(__file__).resolve().parent.parent / "static"
 static_dir = Path(settings.STATIC_DIR).resolve() if settings.STATIC_DIR else _default_static.resolve()

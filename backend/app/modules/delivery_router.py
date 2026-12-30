@@ -274,6 +274,10 @@ async def assign_nearest_rider(
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if current_user.role == "RESTAURANT_OWNER":
+        rest_check = db.query(Restaurant).filter(Restaurant.id == order.restaurant_id).first()
+        if not rest_check or rest_check.owner_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized for this restaurant's order")
     if order.delivery_partner_id:
         raise HTTPException(status_code=400, detail="Order already has an assigned delivery partner")
     assignment = await _offer_nearest_rider(db, order)
@@ -300,7 +304,7 @@ def list_my_offers(
     order_ids = {a.order_id for a in offers}
     order_map = {o.id: o for o in db.query(Order).filter(Order.id.in_(order_ids)).all()} if order_ids else {}
     rest_ids = {o.restaurant_id for o in order_map.values()}
-    rest_map = {r.id: r.name for r in db.query(Restaurant).filter(Restaurant.id.in_(rest_ids)).all()} if rest_ids else {}
+    rest_map = {r.id: r for r in db.query(Restaurant).filter(Restaurant.id.in_(rest_ids)).all()} if rest_ids else {}
     out = []
     for a in offers:
         exp = ensure_utc(a.expires_at)
@@ -308,12 +312,14 @@ def list_my_offers(
             a.status = "EXPIRED"
             continue
         o = order_map.get(a.order_id)
+        rest_obj = rest_map.get(o.restaurant_id) if o else None
         out.append(
             {
                 "id": a.id,
                 "order_id": a.order_id,
                 "order_number": o.order_number if o else "",
-                "restaurant_name": rest_map.get(o.restaurant_id, "") if o else "",
+                "restaurant_name": rest_obj.name if rest_obj else "",
+                "restaurant_address": rest_obj.address if rest_obj else "",
                 "delivery_address": o.delivery_address if o else "",
                 "distance_km": float(a.distance_km) if a.distance_km is not None else None,
                 "payout_amount": float(a.payout_amount),
@@ -376,6 +382,10 @@ async def accept_offer(
             f"{current_user.full_name} is on the way to pick up your order.",
         )
     db.commit()
+    if order:
+        await ws_manager.broadcast_order(order.id, {"event": "STATUS_UPDATED", "order": {"id": order.id, "status": "DELIVERY_PARTNER_ASSIGNED"}})
+        await ws_manager.broadcast_restaurant(order.restaurant_id, {"event": "STATUS_UPDATED", "order": {"id": order.id, "status": "DELIVERY_PARTNER_ASSIGNED"}})
+        await ws_manager.broadcast_admin({"event": "STATUS_UPDATED", "order": {"id": order.id, "status": "DELIVERY_PARTNER_ASSIGNED"}})
     return {"status": "accepted", "order_id": assignment.order_id}
 
 

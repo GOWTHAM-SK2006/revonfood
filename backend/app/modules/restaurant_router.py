@@ -49,9 +49,18 @@ class RestaurantUpdateRequest(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     cuisines: Optional[str] = None
+    address: Optional[str] = None
+    area: Optional[str] = None
+    city: Optional[str] = None
+    pincode: Optional[str] = None
+    cover_image: Optional[str] = None
+    logo_url: Optional[str] = None
     opening_hours: Optional[str] = None
+    delivery_time_min: Optional[int] = Field(default=None, ge=5, le=180)
+    delivery_time_max: Optional[int] = Field(default=None, ge=10, le=240)
     delivery_fee: Optional[float] = Field(default=None, ge=0, le=200)
     packaging_fee: Optional[float] = Field(default=None, ge=0, le=100)
+    is_veg_only: Optional[bool] = None
     is_open: Optional[bool] = None
     fssai_license: Optional[str] = None
     gstin: Optional[str] = None
@@ -334,6 +343,40 @@ def add_addon(
     db.commit()
     db.refresh(a)
     return {"id": a.id, "name": a.name, "price": float(a.price), "is_veg": a.is_veg}
+
+
+@router.delete("/variants/{variant_id}")
+def delete_variant(
+    variant_id: str,
+    current_user: User = Depends(require_roles(["RESTAURANT_OWNER", "SUPER_ADMIN"])),
+    db: Session = Depends(get_db),
+):
+    v = db.query(FoodVariant).filter(FoodVariant.id == variant_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="Variant not found")
+    item = db.query(MenuItem).filter(MenuItem.id == v.menu_item_id).first()
+    if item:
+        _get_owned_restaurant(db, item.restaurant_id, current_user)
+    db.delete(v)
+    db.commit()
+    return {"status": "deleted"}
+
+
+@router.delete("/addons/{addon_id}")
+def delete_addon(
+    addon_id: str,
+    current_user: User = Depends(require_roles(["RESTAURANT_OWNER", "SUPER_ADMIN"])),
+    db: Session = Depends(get_db),
+):
+    a = db.query(Addon).filter(Addon.id == addon_id).first()
+    if not a:
+        raise HTTPException(status_code=404, detail="Add-on not found")
+    item = db.query(MenuItem).filter(MenuItem.id == a.menu_item_id).first()
+    if item:
+        _get_owned_restaurant(db, item.restaurant_id, current_user)
+    db.delete(a)
+    db.commit()
+    return {"status": "deleted"}
 
 
 @router.get("/finance/{restaurant_id}")

@@ -53,6 +53,7 @@ import { formatSavedAddress, reverseGeocode } from '../lib/location';
 import { Address, Coupon, PaymentRecord, Restaurant, SupportTicket } from '../types';
 import { EmptyState, optimizeImageUrl } from '../components/ui';
 import { ConfirmModal, MenuRow, SectionCard, ToggleSwitch } from '../components/AccountSections';
+import { roleHomePath } from '../components/portal/PortalUI';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 type AccountView =
@@ -437,8 +438,11 @@ export function AccountPage() {
     setBusy(true);
     try {
       if (mode === 'login') {
-        await login(email.trim(), password);
+        const loggedIn = await login(email.trim(), password);
         showToast('Welcome back to REVON!', 'success');
+        if (loggedIn.role !== 'CUSTOMER') {
+          navigate(roleHomePath(loggedIn.role));
+        }
       } else {
         await register({
           full_name: fullName.trim(),

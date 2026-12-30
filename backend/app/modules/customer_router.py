@@ -1080,6 +1080,7 @@ def create_review(
             comment=payload.comment.strip(),
         )
     )
+    db.flush()
     rest = db.query(Restaurant).filter(Restaurant.id == order.restaurant_id).first()
     if rest:
         all_ratings = [
@@ -1088,9 +1089,9 @@ def create_review(
             .filter(RestaurantReview.restaurant_id == rest.id)
             .all()
         ]
-        all_ratings.append(payload.rating)
-        rest.review_count = len(all_ratings)
-        rest.rating = q2(sum(all_ratings) / len(all_ratings))
+        if all_ratings:
+            rest.review_count = len(all_ratings)
+            rest.rating = q2(sum(all_ratings) / len(all_ratings))
 
     if payload.delivery_rating and order.delivery_partner_id:
         db.add(
