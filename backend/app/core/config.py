@@ -36,7 +36,8 @@ class Settings(BaseSettings):
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
     PUBLIC_APP_URL: str = ""
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Empty by default for single-origin production; local dev uses localhost:5173 automatically in main.py.
+    CORS_ORIGINS: str = ""
     AUTO_SEED: bool = False
     ALLOW_DEMO_LOGIN: bool = False
     STATIC_DIR: str = ""

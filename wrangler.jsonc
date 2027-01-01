@@ -7,7 +7,7 @@
   "observability": {
     "enabled": true
   },
-  // Serves the built React 18 SPA from Cloudflare's global edge with SPA fallback.
+  // Serves the built React 18 SPA from Cloudflare's edge with SPA route fallback.
   // Backend routes hit the Worker first and proxy into the FastAPI Container.
   "assets": {
     "directory": "./frontend/dist",
@@ -25,7 +25,6 @@
     ]
   },
   // Native Durable Object Container API (Python 3.12 + FastAPI backend only).
-  // Builds ./Dockerfile automatically during `wrangler deploy` and Cloudflare Workers Builds.
   "containers": [
     {
       "class_name": "RevonBackendContainer",
@@ -51,9 +50,7 @@
       "new_sqlite_classes": ["RevonBackendContainer"]
     }
   ],
-  // Explicitly declares the ONLY 6 secrets required before deployment.
-  // Set via Cloudflare Dashboard (Settings -> Variables and Secrets -> Secret)
-  // or `npx wrangler secret put <NAME>`. Never store values in git or wrangler.jsonc.
+  // The ONLY 6 values you must set as Cloudflare Secrets (never in git or vars).
   "secrets": {
     "required": [
       "PGHOST",
@@ -64,20 +61,11 @@
       "SECRET_KEY"
     ]
   },
-  // Non-sensitive runtime configuration managed in source code (zero manual dashboard entry).
-  // Note: optional integration keys (REDIS_URL, RAZORPAY_*, GOOGLE_MAPS_API_KEY, MSG91_*,
-  // RESEND_API_KEY, FCM_SERVER_KEY, CLOUDINARY_URL, SENTRY_DSN) can be added as Secrets later.
+  // The ONLY 4 non-secret runtime settings (auto-synced from git on every deploy).
   "vars": {
     "ENVIRONMENT": "production",
     "PORT": "8000",
     "AUTO_SEED": "false",
-    "ALLOW_DEMO_LOGIN": "false",
-    "CORS_ORIGINS": "",
-    "PUBLIC_APP_URL": "",
-    "DB_POOL_SIZE": "5",
-    "DB_MAX_OVERFLOW": "5",
-    "CONTAINER_INSTANCE_SIZE": "basic",
-    "CONTAINER_IDLE_TIMEOUT_MS": "600000"
+    "ALLOW_DEMO_LOGIN": "false"
   }
 }
-

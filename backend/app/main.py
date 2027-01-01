@@ -65,6 +65,8 @@ app = FastAPI(
 app.add_middleware(RequestContextMiddleware)
 
 origins = settings.cors_origin_list
+if not origins and not settings.is_production:
+    origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 if origins and "*" not in origins:
     app.add_middleware(
         CORSMiddleware,

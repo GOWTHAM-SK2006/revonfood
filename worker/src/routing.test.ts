@@ -5,9 +5,7 @@ import {
   isBackendPath,
   isWebSocketUpgrade,
   parseContainerPort,
-  parseIdleTimeoutMs,
   prepareForwardedRequest,
-  validateInstanceSize,
 } from "./routing.ts";
 
 test("routes API, WebSocket, health, and OpenAPI paths to FastAPI container", () => {
@@ -52,46 +50,47 @@ test("keeps React SPA and static assets on Workers Static Assets", () => {
   }
 });
 
-test("buildContainerEnv preserves PG* secrets, forces empty CORS in prod, and drops unknown bindings", () => {
+test("buildContainerEnv forwards only minimal settings and auto-derives origin and same-origin CORS", () => {
   const env = buildContainerEnv(
     {
       ENVIRONMENT: "production",
       PORT: "8000",
+      AUTO_SEED: "false",
+      ALLOW_DEMO_LOGIN: "false",
       PGHOST: "aws-1-eu-west-1.pooler.supabase.com",
       PGPORT: "5432",
       PGDATABASE: "postgres",
       PGUSER: "postgres.example",
       PGPASSWORD: "test@password",
       SECRET_KEY: "s".repeat(40),
-      REDIS_URL: "",
-      RAZORPAY_KEY_ID: undefined,
       ASSETS: { fetch() {} },
       UNRELATED_BINDING: "should-not-leak",
     },
     "https://revon.example.workers.dev"
   );
 
-  assert.equal(env.PGHOST, "aws-1-eu-west-1.pooler.supabase.com");
-  assert.equal(env.PGPORT, "5432");
-  assert.equal(env.PGDATABASE, "postgres");
-  assert.equal(env.PGUSER, "postgres.example");
-  assert.equal(env.PGPASSWORD, "test@password");
+  assert.deepEqual(Object.keys(env).sort(), [
+    "ALLOW_DEMO_LOGIN",
+    "AUTO_SEED",
+    "CORS_ORIGINS",
+    "ENVIRONMENT",
+    "PGDATABASE",
+    "PGHOST",
+    "PGPASSWORD",
+    "PGPORT",
+    "PGUSER",
+    "PORT",
+    "PUBLIC_APP_URL",
+    "SECRET_KEY",
+  ]);
   assert.equal(env.CORS_ORIGINS, "");
   assert.equal(env.PUBLIC_APP_URL, "https://revon.example.workers.dev");
-  assert.equal("REDIS_URL" in env, false);
-  assert.equal("RAZORPAY_KEY_ID" in env, false);
-  assert.equal("ASSETS" in env, false);
-  assert.equal("UNRELATED_BINDING" in env, false);
 });
 
-test("validates container instance sizes, ports, and idle timeouts safely", () => {
-  assert.equal(validateInstanceSize("standard-1"), "standard-1");
-  assert.equal(validateInstanceSize("invalid-size"), "basic");
+test("parseContainerPort falls back safely to 8000", () => {
   assert.equal(parseContainerPort("8000"), 8000);
   assert.equal(parseContainerPort("99999"), 8000);
-  assert.equal(parseIdleTimeoutMs("300000"), 300000);
-  assert.equal(parseIdleTimeoutMs("100"), 600000);
-  assert.equal(parseIdleTimeoutMs("99999999"), 600000);
+  assert.equal(parseContainerPort("invalid"), 8000);
 });
 
 test("forwards X-Forwarded headers for HTTP and preserves raw WebSocket upgrade requests", () => {
@@ -109,4 +108,3 @@ test("forwards X-Forwarded headers for HTTP and preserves raw WebSocket upgrade 
   assert.equal(isWebSocketUpgrade(wsReq), true);
   assert.equal(prepareForwardedRequest(wsReq), wsReq);
 });
-

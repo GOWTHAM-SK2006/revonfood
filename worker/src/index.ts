@@ -3,9 +3,7 @@ import {
   buildContainerEnv,
   isBackendPath,
   parseContainerPort,
-  parseIdleTimeoutMs,
   prepareForwardedRequest,
-  validateInstanceSize,
 } from "./routing.ts";
 
 interface ContainerTcpPort {
@@ -32,48 +30,24 @@ export interface Env {
     idFromName(name: string): unknown;
     get(id: unknown): { fetch(request: Request): Promise<Response> };
   };
+  // Minimal non-secret runtime settings (auto-synced from wrangler.jsonc)
   ENVIRONMENT?: string;
   PORT?: string;
   AUTO_SEED?: string;
   ALLOW_DEMO_LOGIN?: string;
-  CORS_ORIGINS?: string;
-  PUBLIC_APP_URL?: string;
-  DB_POOL_SIZE?: string;
-  DB_MAX_OVERFLOW?: string;
-  CONTAINER_INSTANCE_SIZE?: string;
-  CONTAINER_IDLE_TIMEOUT_MS?: string;
-  // Cloudflare Secrets (configured via `wrangler secret put` or Dashboard)
+  // Required Cloudflare Secrets (Supabase PostgreSQL + JWT signing key)
   PGHOST?: string;
   PGPORT?: string;
   PGDATABASE?: string;
   PGUSER?: string;
   PGPASSWORD?: string;
-  PGSSLMODE?: string;
-  DATABASE_URL?: string;
   SECRET_KEY?: string;
-  REDIS_URL?: string;
-  RAZORPAY_KEY_ID?: string;
-  RAZORPAY_KEY_SECRET?: string;
-  RAZORPAY_WEBHOOK_SECRET?: string;
-  GOOGLE_MAPS_API_KEY?: string;
-  MSG91_AUTH_KEY?: string;
-  MSG91_SENDER_ID?: string;
-  MSG91_OTP_TEMPLATE_ID?: string;
-  RESEND_API_KEY?: string;
-  EMAIL_FROM?: string;
-  FCM_SERVER_KEY?: string;
-  CLOUDINARY_URL?: string;
-  S3_BUCKET?: string;
-  S3_REGION?: string;
-  SENTRY_DSN?: string;
-  COMPANY_LEGAL_NAME?: string;
-  COMPANY_GSTIN?: string;
-  COMPANY_ADDRESS?: string;
-  GRIEVANCE_OFFICER_NAME?: string;
-  GRIEVANCE_OFFICER_EMAIL?: string;
-  GRIEVANCE_OFFICER_PHONE?: string;
 }
 
+// Valid Cloudflare Container preset (1/4 vCPU, 1 GiB RAM, 4 GB disk)
+const CONTAINER_INSTANCE_SIZE = "basic";
+// 10 minutes idle timeout (valid range: > 0 and <= 21,600,000 ms / 6 hours)
+const CONTAINER_IDLE_TIMEOUT_MS = 600_000;
 const READINESS_POLL_INTERVAL_MS = 400;
 const READINESS_MAX_ATTEMPTS = 100; // ~40s max cold-start wait
 
@@ -92,9 +66,8 @@ export class RevonBackendContainer extends DurableObject<Env> {
     super(ctx, env);
     const maybeContainer = (ctx as unknown as { container?: ContainerHandle }).container;
     if (maybeContainer?.running) {
-      const idleMs = parseIdleTimeoutMs(env.CONTAINER_IDLE_TIMEOUT_MS);
       void ctx.blockConcurrencyWhile(async () => {
-        await maybeContainer.setInactivityTimeout(idleMs);
+        await maybeContainer.setInactivityTimeout(CONTAINER_IDLE_TIMEOUT_MS);
       });
       this.observeExit();
     }
@@ -116,27 +89,25 @@ export class RevonBackendContainer extends DurableObject<Env> {
     this.ctx.waitUntil(this.monitoring);
   }
 
-  private async ensureRunning(port: number, fallbackOrigin: string): Promise<void> {
+  private async ensureRunning(port: number, requestOrigin: string): Promise<void> {
     const container = this.container;
-    const idleMs = parseIdleTimeoutMs(this.env.CONTAINER_IDLE_TIMEOUT_MS);
 
     if (!container.running) {
       const envVars = buildContainerEnv(
         this.env as unknown as Record<string, unknown>,
-        fallbackOrigin
+        requestOrigin
       );
-      const instanceSize = validateInstanceSize(this.env.CONTAINER_INSTANCE_SIZE);
       container.start({
         image: container.images.base,
-        instance: instanceSize,
-        // Required so FastAPI can reach Supabase PostgreSQL, Redis, Razorpay, and Maps APIs
+        instance: CONTAINER_INSTANCE_SIZE,
+        // Required so FastAPI can connect out to Supabase PostgreSQL over TLS :5432
         enableInternet: true,
         env: envVars,
       });
-      await container.setInactivityTimeout(idleMs);
+      await container.setInactivityTimeout(CONTAINER_IDLE_TIMEOUT_MS);
       this.observeExit();
     } else {
-      await container.setInactivityTimeout(idleMs);
+      await container.setInactivityTimeout(CONTAINER_IDLE_TIMEOUT_MS);
     }
 
     const tcpPort = container.getTcpPort(port);
@@ -189,4 +160,3 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
-
