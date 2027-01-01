@@ -31,7 +31,7 @@ REVON deploys as **one public Cloudflare URL**:
 All other defaults (same-origin mode with no CORS headers, auto-derived `PUBLIC_APP_URL`, `DB_POOL_SIZE=5`, `DB_MAX_OVERFLOW=5`, container size `"basic"`, idle timeout `600000` ms) are handled automatically in source code.
 
 ### Enter ONLY these 6 Secrets in Cloudflare
-Add them under **Workers & Pages → `revon` → Settings → Variables and Secrets → Add → Secret** (or with `npx wrangler secret put <NAME>`):
+Add them under **Workers & Pages → `revonfood` → Settings → Variables and Secrets → Add → Secret** (or with `npx wrangler secret put <NAME>`):
 
 | Secret | Value |
 | --- | --- |
@@ -51,7 +51,7 @@ Add them under **Workers & Pages → `revon` → Settings → Variables and Secr
 1. Open **Cloudflare Dashboard → Workers & Pages → Create → Workers → Connect to Git**.
 2. Select **`GOWTHAM-SK2006/revonfood`**.
 3. Use these exact settings:
-   - **Worker name:** `revon`
+   - **Worker name:** `revonfood`
    - **Production branch:** `main`
    - **Root directory:** `/`
    - **Build command:** `npm run build`

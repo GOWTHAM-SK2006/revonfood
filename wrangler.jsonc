@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "revon",
+  "name": "revonfood",
   "main": "worker/src/index.ts",
-  "compatibility_date": "2026-12-25",
+  "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
