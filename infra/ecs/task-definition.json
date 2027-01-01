@@ -1,0 +1,83 @@
+{
+  "family": "revon-prod",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/revon-prod-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/revon-prod-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "revon-app",
+      "image": "<AWS_ACCOUNT_ID>.dkr.ecr.<AWS_REGION>.amazonaws.com/revon-app:<GIT_SHA>",
+      "essential": true,
+      "portMappings": [
+        {
+          "name": "http",
+          "containerPort": 8000,
+          "hostPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "stopTimeout": 30,
+      "environment": [
+        { "name": "ENVIRONMENT", "value": "production" },
+        { "name": "PORT", "value": "8000" },
+        { "name": "STATIC_DIR", "value": "/app/static" },
+        { "name": "AUTO_SEED", "value": "false" },
+        { "name": "ALLOW_DEMO_LOGIN", "value": "false" },
+        { "name": "CORS_ORIGINS", "value": "" },
+        { "name": "PUBLIC_APP_URL", "value": "https://<YOUR_DOMAIN>" }
+      ],
+      "secrets": [
+        {
+          "name": "PGHOST",
+          "valueFrom": "<REVON_DB_SECRET_ARN>:PGHOST::"
+        },
+        {
+          "name": "PGPORT",
+          "valueFrom": "<REVON_DB_SECRET_ARN>:PGPORT::"
+        },
+        {
+          "name": "PGDATABASE",
+          "valueFrom": "<REVON_DB_SECRET_ARN>:PGDATABASE::"
+        },
+        {
+          "name": "PGUSER",
+          "valueFrom": "<REVON_DB_SECRET_ARN>:PGUSER::"
+        },
+        {
+          "name": "PGPASSWORD",
+          "valueFrom": "<REVON_DB_SECRET_ARN>:PGPASSWORD::"
+        },
+        {
+          "name": "SECRET_KEY",
+          "valueFrom": "<REVON_APP_SECRET_ARN>:SECRET_KEY::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/revon-prod",
+          "awslogs-region": "<AWS_REGION>",
+          "awslogs-stream-prefix": "revon-app"
+        }
+      },
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).read()\" || exit 1"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 25
+      }
+    }
+  ]
+}
+

@@ -42,7 +42,9 @@ async def lifespan(_: FastAPI):
     await ws_manager.start()
     logger.info(f"REVON API started (env={settings.ENVIRONMENT})")
     yield
+    logger.info("REVON API shutting down gracefully")
     await ws_manager.stop()
+    engine.dispose()
 
 
 class ImmutableAssetsStaticFiles(StaticFiles):

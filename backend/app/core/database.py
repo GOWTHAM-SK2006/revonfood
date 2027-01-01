@@ -14,7 +14,7 @@ if settings.is_sqlite:
         future=True,
     )
 else:
-    # Tuned for PostgreSQL / Supabase Session & Transaction Pooler on Railway
+    # Tuned for PostgreSQL / Supabase Session & Transaction Pooler on AWS ECS Fargate
     engine = create_engine(
         database_url,
         pool_pre_ping=True,

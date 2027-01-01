@@ -1,4 +1,8 @@
 .git/
+.github/
+infra/
+docs/
+**/*.md
 **/node_modules/
 **/dist/
 **/__pycache__/
@@ -11,5 +15,5 @@
 **/.venv/
 **/venv/
 **/.pytest_cache/
+**/tests/
 **/*.tsbuildinfo
-

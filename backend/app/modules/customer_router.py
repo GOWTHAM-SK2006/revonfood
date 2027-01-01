@@ -425,7 +425,9 @@ def validate_coupon(
 # ---------------------------------------------------------------------------
 # Location Geocoding & Search (Google Maps when configured, Nominatim fallback)
 # ---------------------------------------------------------------------------
-_NOMINATIM_UA = "REVON-Food-App/1.0 (https://revonfood-production.up.railway.app)"
+def _nominatim_ua() -> str:
+    app_url = settings.PUBLIC_APP_URL.strip().rstrip("/")
+    return f"REVON-Food-App/1.0 ({app_url})" if app_url else "REVON-Food-App/1.0"
 
 _FALLBACK_LOCALITIES = [
     ("Varadharajapuram", "Varadharajapuram", "Chennai", "Tamil Nadu", "600048", 12.9185, 80.1949),
@@ -514,7 +516,7 @@ def _reverse_from_nominatim(lat: float, lng: float) -> Optional[dict]:
     qs = urllib.parse.urlencode({"format": "jsonv2", "lat": f"{lat:.6f}", "lon": f"{lng:.6f}", "addressdetails": 1})
     data = _http_get_json(
         f"https://nominatim.openstreetmap.org/reverse?{qs}",
-        headers={"User-Agent": _NOMINATIM_UA, "Accept-Language": "en"},
+        headers={"User-Agent": _nominatim_ua(), "Accept-Language": "en"},
     )
     addr = data.get("address") or {}
     if not addr:
@@ -674,7 +676,7 @@ def search_locations(q: str = Query(..., min_length=2, max_length=120)):
             )
             rows = _http_get_json(
                 f"https://nominatim.openstreetmap.org/search?{qs}",
-                headers={"User-Agent": _NOMINATIM_UA, "Accept-Language": "en"},
+                headers={"User-Agent": _nominatim_ua(), "Accept-Language": "en"},
             )
             for row in rows or []:
                 addr = row.get("address") or {}

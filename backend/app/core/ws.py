@@ -50,10 +50,34 @@ class RealtimeManager:
     async def stop(self) -> None:
         if self._listener_task:
             self._listener_task.cancel()
+            try:
+                await self._listener_task
+            except asyncio.CancelledError:
+                pass
+            self._listener_task = None
+        for sockets in list(self.channels.values()):
+            for ws in list(sockets):
+                try:
+                    await ws.close(code=1001, reason="Server shutting down")
+                except Exception:
+                    pass
+        self.channels.clear()
         if self._pubsub:
-            await self._pubsub.close()
+            try:
+                if hasattr(self._pubsub, "aclose"):
+                    await self._pubsub.aclose()
+                else:
+                    await self._pubsub.close()
+            finally:
+                self._pubsub = None
         if self._redis:
-            await self._redis.close()
+            try:
+                if hasattr(self._redis, "aclose"):
+                    await self._redis.aclose()
+                else:
+                    await self._redis.close()
+            finally:
+                self._redis = None
 
     async def _listen_redis(self) -> None:
         assert self._pubsub is not None
