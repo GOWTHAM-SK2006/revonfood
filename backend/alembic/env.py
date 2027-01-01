@@ -12,7 +12,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
-# Escape '%' for ConfigParser interpolation
+print(f"Alembic database selected: {settings.database_backend_summary}")
+# Escape '%' for ConfigParser interpolation (so URL-encoded chars like %40 survive round-trip)
 config.set_main_option("sqlalchemy.url", settings.sqlalchemy_database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata

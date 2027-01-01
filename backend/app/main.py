@@ -23,7 +23,15 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.validate_production_safety()
-    if not settings.is_production:
+    logger.info(f"Database selected: {settings.database_backend_summary}")
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        logger.info("Database connectivity verified")
+    except Exception:
+        logger.exception("Database connectivity check failed")
+        raise
+    if settings.is_sqlite and not settings.is_production:
         Base.metadata.create_all(bind=engine)
     if settings.AUTO_SEED and not settings.is_production:
         db = SessionLocal()
@@ -55,14 +63,22 @@ app = FastAPI(
 app.add_middleware(RequestContextMiddleware)
 
 origins = settings.cors_origin_list
-allow_all = "*" in origins
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"] if allow_all or not origins else origins,
-    allow_credentials=False if allow_all or not origins else True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if origins and "*" not in origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+elif "*" in origins and not settings.is_production:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
@@ -75,6 +91,7 @@ def health():
         return {
             "status": "healthy",
             "database": "connected",
+            "database_backend": settings.database_backend,
             "environment": settings.ENVIRONMENT,
             "redis_pubsub": ws_manager._redis is not None,
             "razorpay_configured": bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET),

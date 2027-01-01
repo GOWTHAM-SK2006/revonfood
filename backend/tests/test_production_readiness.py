@@ -7,7 +7,9 @@ import tempfile
 import pytest
 from fastapi.testclient import TestClient
 
-# Use an isolated temp SQLite database for tests so dev data is never touched
+# Use an isolated temp SQLite database for tests so dev/prod data is never touched
+for _pg_var in ("PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE"):
+    os.environ.pop(_pg_var, None)
 _tmp_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 _tmp_db.close()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_db.name}"
