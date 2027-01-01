@@ -1,0 +1,83 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "revon",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  // Serves the built React 18 SPA from Cloudflare's global edge with SPA fallback.
+  // Backend routes hit the Worker first and proxy into the FastAPI Container.
+  "assets": {
+    "directory": "./frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/ws/*",
+      "/health",
+      "/docs",
+      "/docs/*",
+      "/redoc",
+      "/redoc/*",
+      "/openapi.json"
+    ]
+  },
+  // Native Durable Object Container API (Python 3.12 + FastAPI backend only).
+  // Builds ./Dockerfile automatically during `wrangler deploy` and Cloudflare Workers Builds.
+  "containers": [
+    {
+      "class_name": "RevonBackendContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REVON_BACKEND",
+        "class_name": "RevonBackendContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RevonBackendContainer"]
+    }
+  ],
+  // Explicitly declares the ONLY 6 secrets required before deployment.
+  // Set via Cloudflare Dashboard (Settings -> Variables and Secrets -> Secret)
+  // or `npx wrangler secret put <NAME>`. Never store values in git or wrangler.jsonc.
+  "secrets": {
+    "required": [
+      "PGHOST",
+      "PGPORT",
+      "PGDATABASE",
+      "PGUSER",
+      "PGPASSWORD",
+      "SECRET_KEY"
+    ]
+  },
+  // Non-sensitive runtime configuration managed in source code (zero manual dashboard entry).
+  // Note: optional integration keys (REDIS_URL, RAZORPAY_*, GOOGLE_MAPS_API_KEY, MSG91_*,
+  // RESEND_API_KEY, FCM_SERVER_KEY, CLOUDINARY_URL, SENTRY_DSN) can be added as Secrets later.
+  "vars": {
+    "ENVIRONMENT": "production",
+    "PORT": "8000",
+    "AUTO_SEED": "false",
+    "ALLOW_DEMO_LOGIN": "false",
+    "CORS_ORIGINS": "",
+    "PUBLIC_APP_URL": "",
+    "DB_POOL_SIZE": "5",
+    "DB_MAX_OVERFLOW": "5",
+    "CONTAINER_INSTANCE_SIZE": "basic",
+    "CONTAINER_IDLE_TIMEOUT_MS": "600000"
+  }
+}
+

@@ -1,0 +1,22 @@
+# Local Cloudflare Wrangler secrets for `npx wrangler dev`
+# Copy to `.dev.vars` (git-ignored) and fill in real values locally.
+# In production, set these using `npx wrangler secret put <NAME>` or Cloudflare Dashboard.
+
+PGHOST=aws-1-<REGION>.pooler.supabase.com
+PGPORT=5432
+PGDATABASE=postgres
+PGUSER=postgres.<PROJECT_REF>
+PGPASSWORD=replace-with-supabase-db-password
+SECRET_KEY=replace-with-48-byte-random-secret
+
+# Optional integrations
+REDIS_URL=
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+GOOGLE_MAPS_API_KEY=
+MSG91_AUTH_KEY=
+RESEND_API_KEY=
+FCM_SERVER_KEY=
+SENTRY_DSN=
+

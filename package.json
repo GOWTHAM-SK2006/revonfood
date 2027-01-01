@@ -1,0 +1,14 @@
+{
+  "name": "revon-cloudflare",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix frontend ci && npm --prefix frontend run build",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "test:worker": "node --experimental-strip-types --test worker/src/routing.test.ts",
+    "test:backend": "cd backend && pytest -v"
+  }
+}
+

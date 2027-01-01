@@ -1,8 +1,12 @@
 .git/
 .github/
-infra/
+frontend/
+worker/
 docs/
 **/*.md
+wrangler.jsonc
+package.json
+package-lock.json
 **/node_modules/
 **/dist/
 **/__pycache__/
@@ -11,7 +15,10 @@ docs/
 **/*.sqlite3
 **/.env
 **/.env.*
+**/.dev.vars
+**/.dev.vars.*
 !**/.env.example
+**/.wrangler/
 **/.venv/
 **/venv/
 **/.pytest_cache/

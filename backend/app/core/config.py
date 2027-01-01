@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     ALGORITHM: str = "HS256"
 
-    # Database: 5 PG* variables take priority (AWS Secrets Manager -> Supabase Session Pooler).
+    # Database: 5 PG* variables take priority (Cloudflare Secrets -> Supabase Session Pooler).
     # DATABASE_URL is supported as an alternative; SQLite is allowed only in non-production.
     DATABASE_URL: str = ""
     PGDATABASE: str = ""
@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     PGPORT: str = ""
     PGUSER: str = ""
     PGSSLMODE: str = ""
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 5
     PUBLIC_APP_URL: str = ""
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     AUTO_SEED: bool = False
