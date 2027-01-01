@@ -5,10 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "npm --prefix frontend ci && npm --prefix frontend run build",
-    "dev": "npx wrangler dev",
-    "deploy": "npx wrangler deploy",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check:worker": "tsc -p worker/tsconfig.json --noEmit",
     "test:worker": "node --experimental-strip-types --test worker/src/routing.test.ts",
     "test:backend": "cd backend && pytest -v"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "typescript": "^5.6.3",
+    "wrangler": "^4.177.0"
   }
 }
-

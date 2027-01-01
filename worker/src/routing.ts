@@ -107,7 +107,8 @@ export function parseContainerPort(raw?: string): number {
 
 export function parseIdleTimeoutMs(raw?: string): number {
   const parsed = Number.parseInt((raw ?? "").trim(), 10);
-  if (Number.isInteger(parsed) && parsed >= 60_000) {
+  // Cloudflare Durable Object Container API requires > 0 and <= 21,600,000 ms (6 hours).
+  if (Number.isInteger(parsed) && parsed >= 60_000 && parsed <= 21_600_000) {
     return parsed;
   }
   return 600_000;

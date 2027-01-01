@@ -10,7 +10,7 @@ REVON deploys as **one public Cloudflare URL** powered by:
 GitHub Push (main)
        │
        ▼
-Cloudflare Workers Builds (`npm run build` → `npx wrangler deploy`)
+Cloudflare Workers Builds (`npm run build` → `npm run deploy`)
        │
        ▼
 Single Cloudflare URL (https://<worker>.workers.dev or custom domain)
@@ -80,9 +80,9 @@ npx wrangler secret put SENTRY_DSN
    - **Worker name:** `revon` *(must match `"name"` in [wrangler.jsonc](wrangler.jsonc))*
    - **Production branch:** `main`
    - **Root directory:** `/`
-   - **Build command:** `npm run build`
-   - **Deploy command:** `npx wrangler deploy`
-     > **Important:** Use `npx wrangler deploy` (NOT `wrangler versions upload`) on `main` so Cloudflare rebuilds and publishes the Docker container image alongside the Worker and Static Assets.
+   - **Build command:** `npm run build` *(runs `npm --prefix frontend ci && npm --prefix frontend run build`)*
+   - **Deploy command:** `npm run deploy` *(runs pinned `wrangler deploy` from root `devDependencies`)*
+     > **Important:** Use `npm run deploy` (NOT `wrangler versions upload`) on `main` so Cloudflare rebuilds and publishes the Docker container image alongside the Worker and Static Assets.
 4. Click **Save and Deploy** (note: if the first build stops with `Missing required secret(s)`, add the 6 secrets from Section 2 under **Worker → Settings → Variables and Secrets → Secret**, then click **Retry build**). Every future push to `main` automatically builds the React frontend, builds the FastAPI Docker image, updates the Worker + Container, and routes everything through one public HTTPS URL.
    > **Never put a plain-text `var` in `wrangler.jsonc` with the same name as a Secret** — Wrangler treats `wrangler.jsonc` as the single source of truth and would overwrite/delete the secret.
 5. *(Optional)* Attach a custom domain under **Worker → Settings → Domains & Routes**, then set `PUBLIC_APP_URL` in `wrangler.jsonc` `vars` (e.g., `"https://app.yourdomain.com"`).
@@ -165,8 +165,10 @@ Also verify manually in the browser:
   ```powershell
   # Backend tests (13 tests)
   cd backend; pytest -v
-  # Worker routing & env-isolation tests
-  node --experimental-strip-types --test worker/src/routing.test.ts
+  # Worker typecheck + routing/env-isolation tests
+  npm ci
+  npm run check:worker
+  npm run test:worker
   # Frontend build
   cd frontend; npm run build
   ```

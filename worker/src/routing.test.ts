@@ -91,6 +91,7 @@ test("validates container instance sizes, ports, and idle timeouts safely", () =
   assert.equal(parseContainerPort("99999"), 8000);
   assert.equal(parseIdleTimeoutMs("300000"), 300000);
   assert.equal(parseIdleTimeoutMs("100"), 600000);
+  assert.equal(parseIdleTimeoutMs("99999999"), 600000);
 });
 
 test("forwards X-Forwarded headers for HTTP and preserves raw WebSocket upgrade requests", () => {
