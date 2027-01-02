@@ -1,5 +1,5 @@
-# REVON FastAPI Backend Container (Cloudflare Containers)
-# Note: React frontend (frontend/dist) is built separately and served from Cloudflare Workers Static Assets.
+# REVON FastAPI Backend Container (Railway API Service)
+# Note: React frontend (frontend/dist) is built and served separately from Cloudflare Workers Static Assets (Free Plan).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -25,6 +25,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD python -c "import os, urllib.request; p = os.getenv('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=4).read()" || exit 1
 
-# Run Alembic migrations as a controlled deployment/admin step, NOT on every container boot.
 # Use exec so uvicorn runs as PID 1 and handles SIGTERM gracefully.
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --timeout-graceful-shutdown 25 --ws-ping-interval 25 --ws-ping-timeout 20"]

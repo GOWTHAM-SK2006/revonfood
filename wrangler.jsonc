@@ -3,12 +3,11 @@
   "name": "revonfood",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-12-17",
-  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
   },
-  // Serves the built React 18 SPA from Cloudflare's edge with SPA route fallback.
-  // Backend routes hit the Worker first and proxy into the FastAPI Container.
+  // Cloudflare Free Plan: serves the built React 18 SPA from Workers Static Assets
+  // with client-side SPA fallback. Backend paths hit the Worker first and proxy to Railway.
   "assets": {
     "directory": "./frontend/dist",
     "binding": "ASSETS",
@@ -24,48 +23,9 @@
       "/openapi.json"
     ]
   },
-  // Native Durable Object Container API (Python 3.12 + FastAPI backend only).
-  "containers": [
-    {
-      "class_name": "RevonBackendContainer",
-      "scheduling_policy": "durable_object",
-      "images": {
-        "base": {
-          "dockerfile": "./Dockerfile"
-        }
-      }
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "REVON_BACKEND",
-        "class_name": "RevonBackendContainer"
-      }
-    ]
-  },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": ["RevonBackendContainer"]
-    }
-  ],
-  // The ONLY 6 values you must set as Cloudflare Secrets (never in git or vars).
-  "secrets": {
-    "required": [
-      "PGHOST",
-      "PGPORT",
-      "PGDATABASE",
-      "PGUSER",
-      "PGPASSWORD",
-      "SECRET_KEY"
-    ]
-  },
-  // The ONLY 4 non-secret runtime settings (auto-synced from git on every deploy).
+  // Non-secret upstream URL for the existing Railway FastAPI backend.
+  // All database credentials (PG*) and SECRET_KEY stay strictly on Railway — 0 Cloudflare secrets needed.
   "vars": {
-    "ENVIRONMENT": "production",
-    "PORT": "8000",
-    "AUTO_SEED": "false",
-    "ALLOW_DEMO_LOGIN": "false"
+    "BACKEND_ORIGIN": "https://revonfood-production.up.railway.app"
   }
 }

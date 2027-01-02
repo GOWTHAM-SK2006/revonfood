@@ -14,22 +14,13 @@ const BACKEND_PREFIXES: readonly string[] = [
   "/redoc/",
 ];
 
-/**
- * Minimal allow-list of environment variables and secrets forwarded from
- * Cloudflare Workers into the Python FastAPI Container.
- */
-export const CONTAINER_ENV_KEYS: readonly string[] = [
-  "ENVIRONMENT",
-  "PORT",
-  "AUTO_SEED",
-  "ALLOW_DEMO_LOGIN",
-  "PGHOST",
-  "PGPORT",
-  "PGDATABASE",
-  "PGUSER",
-  "PGPASSWORD",
-  "SECRET_KEY",
-];
+const STRIPPED_REQUEST_HEADERS: ReadonlySet<string> = new Set([
+  "host",
+  "cf-connecting-ip",
+  "cf-ipcountry",
+  "cf-ray",
+  "cf-visitor",
+]);
 
 export function isBackendPath(pathname: string): boolean {
   if (BACKEND_EXACT_PATHS.has(pathname)) return true;
@@ -40,47 +31,59 @@ export function isWebSocketUpgrade(request: Request): boolean {
   return (request.headers.get("Upgrade") ?? "").toLowerCase() === "websocket";
 }
 
-export function parseContainerPort(raw?: string): number {
-  const parsed = Number.parseInt((raw ?? "").trim(), 10);
-  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) {
-    return parsed;
-  }
-  return 8000;
-}
-
-export function buildContainerEnv(
-  source: Record<string, unknown>,
-  requestOrigin?: string
-): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const key of CONTAINER_ENV_KEYS) {
-    const val = source[key];
-    if (typeof val === "string" && val.length > 0) {
-      result[key] = val;
+export function normalizeBackendOrigin(raw?: string): string | null {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
     }
+    return parsed.origin;
+  } catch {
+    return null;
   }
-  // Automatically enforce same-origin mode (no CORS headers) and derive the public URL.
-  if ((result.ENVIRONMENT ?? "production").toLowerCase() === "production") {
-    result.CORS_ORIGINS = "";
-  }
-  if (requestOrigin) {
-    result.PUBLIC_APP_URL = requestOrigin;
-  }
-  return result;
 }
 
-export function prepareForwardedRequest(request: Request): Request {
-  // Preserve raw WebSocket upgrade requests intact so Cloudflare proxies WS metadata cleanly.
-  if (isWebSocketUpgrade(request)) {
-    return request;
+export function buildUpstreamUrl(requestUrl: string, backendOrigin: string): URL {
+  const incoming = new URL(requestUrl);
+  const target = new URL(backendOrigin);
+  target.pathname = incoming.pathname;
+  target.search = incoming.search;
+  target.hash = "";
+  return target;
+}
+
+export function buildProxyHeaders(incoming: Headers, clientUrl: URL): Headers {
+  const headers = new Headers();
+  incoming.forEach((value, key) => {
+    if (!STRIPPED_REQUEST_HEADERS.has(key.toLowerCase())) {
+      headers.append(key, value);
+    }
+  });
+  headers.set("X-Forwarded-Proto", clientUrl.protocol.replace(":", ""));
+  headers.set("X-Forwarded-Host", clientUrl.host);
+  const clientIp = incoming.get("CF-Connecting-IP");
+  if (clientIp && !headers.has("X-Forwarded-For")) {
+    headers.set("X-Forwarded-For", clientIp);
   }
-  const url = new URL(request.url);
-  const headers = new Headers(request.headers);
-  if (!headers.has("X-Forwarded-Proto")) {
-    headers.set("X-Forwarded-Proto", url.protocol.replace(":", ""));
+  return headers;
+}
+
+export function rewriteUpstreamResponse(
+  response: Response,
+  clientOrigin: string,
+  backendOrigin: string
+): Response {
+  const location = response.headers.get("Location");
+  if (!location || !location.startsWith(backendOrigin)) {
+    return response;
   }
-  if (!headers.has("X-Forwarded-Host")) {
-    headers.set("X-Forwarded-Host", url.host);
-  }
-  return new Request(request, { headers });
+  const headers = new Headers(response.headers);
+  headers.set("Location", `${clientOrigin}${location.slice(backendOrigin.length)}`);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }

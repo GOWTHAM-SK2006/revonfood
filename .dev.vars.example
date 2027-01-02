@@ -1,10 +1,3 @@
-# Local Cloudflare Wrangler secrets for `npm run dev`
-# Copy to `.dev.vars` (git-ignored) and fill in real values locally.
-# In production, set ONLY these 6 secrets in Cloudflare Dashboard or `wrangler secret put`.
-
-PGHOST=aws-1-<REGION>.pooler.supabase.com
-PGPORT=5432
-PGDATABASE=postgres
-PGUSER=postgres.<PROJECT_REF>
-PGPASSWORD=replace-with-supabase-db-password
-SECRET_KEY=replace-with-48-byte-random-secret
+# Optional local Wrangler override for `npm run dev`
+# Copy to `.dev.vars` (git-ignored) if testing against a local backend.
+BACKEND_ORIGIN=http://localhost:8000
